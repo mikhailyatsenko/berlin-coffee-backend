@@ -7,13 +7,26 @@
  * file; it starts mongod before the tests and removes it afterwards.
  */
 import { after, before } from "node:test";
-import { spawn, type ChildProcess } from "node:child_process";
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import mongoose from "mongoose";
 
-const PORT = 27000 + Math.floor(Math.random() * 1000);
+/**
+ * A port the OS reports free. Test files run in parallel, each with its own
+ * mongod, so a random pick could hand two of them one port. Asked synchronously
+ * because setTestEnv() must set MONGO_URI before any app module is imported.
+ */
+function freePort(): number {
+  const output = execFileSync(process.execPath, [
+    "-e",
+    "const s = require('node:net').createServer().listen(0, '127.0.0.1', () => { console.log(s.address().port); s.close(); });",
+  ]);
+  return Number(output.toString().trim());
+}
+
+const PORT = freePort();
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -47,7 +60,16 @@ export function useThrowawayMongod() {
       ["--dbpath", dbPath, "--port", String(PORT), "--bind_ip", "127.0.0.1"],
       { stdio: "ignore" },
     );
+    // A mongod that can't bind the port exits at once; connecting then would reach
+    // whatever else listens there, so fail loudly instead.
+    let exitCode: number | null = null;
+    mongod.once("exit", (code) => {
+      exitCode = code ?? -1;
+    });
     for (let attempt = 0; ; attempt++) {
+      if (exitCode !== null) {
+        throw new Error(`mongod on port ${PORT} exited with code ${exitCode} before the tests connected`);
+      }
       try {
         await mongoose.connect(process.env.MONGO_URI!, {
           serverSelectionTimeoutMS: 500,
@@ -57,6 +79,10 @@ export function useThrowawayMongod() {
         if (attempt > 40) throw error;
         await sleep(250);
       }
+    }
+    const { pid } = await mongoose.connection.db!.admin().serverStatus();
+    if (pid !== mongod.pid) {
+      throw new Error(`the tests reached another mongod (pid ${pid}) on port ${PORT}, not their own (pid ${mongod.pid})`);
     }
   });
 
