@@ -4,7 +4,8 @@
  * Call setTestEnv() before importing any app module: config.ts throws on missing
  * variables and dotenv never overrides what is already set, so a real .env
  * cannot leak in. Then call useThrowawayMongod() at the top level of the test
- * file; it starts mongod before the tests and removes it afterwards.
+ * file; it starts mongod before the tests, waits for the indexes of the models
+ * imported by then, and removes mongod afterwards.
  */
 import { after, before } from "node:test";
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
@@ -84,6 +85,9 @@ export function useThrowawayMongod() {
     if (pid !== mongod.pid) {
       throw new Error(`the tests reached another mongod (pid ${pid}) on port ${PORT}, not their own (pid ${mongod.pid})`);
     }
+    // autoIndex builds the schemas' indexes in the background; a test that counts
+    // on a unique index would otherwise race it on a busy machine.
+    await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
   });
 
   after(async () => {
