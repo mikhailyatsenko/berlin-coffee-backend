@@ -199,7 +199,7 @@ Applied sync переписывается после каждого места, 
   этот лимит не входят.
 - Бесплатные 1000 — **на весь billing account**, общие для всех его проектов.
 - Один запрос = одно место. Полный прогон = столько запросов, сколько мест с
-  `googleId` без метки Lost Google match (на сентябрь 2026 это 446). Безопасный
+  `googleId` без метки Lost Google match (на декабрь 2026 это около 690). Безопасный
   ритм: один полный `plan` в месяц.
 - Месяц сбрасывается **1-го числа в 00:00 по US Pacific** (обычно 09:00 по
   Берлину, но 1 ноября — 08:00), а не в местную полночь. Точное время сброса
@@ -246,15 +246,15 @@ Billing → Reports, **с задержкой до 48 часов**. Страни�
 50/90/100%, он **не останавливает** расходы. Настоящий spend cap Google для
 Places не поддерживает.
 
-### Дневной лимит Google: 500
+### Дневной лимит Google: 760
 
 Вторая линия защиты, на случай обхода Sync budget, бага или утёкшего ключа:
-квота `GetPlaceRequest per day = 500` на проекте `berlin-coffee-f0bf8` (ставит
+квота `GetPlaceRequest per day = 760` на проекте `berlin-coffee-f0bf8` (ставит
 владелец, см. чеклист). Это один полный прогон в день. `GetPlaceRequest per
 minute` (600) не трогается. У Text Search свои строки квот (`SearchTextRequest
 …`), их лимит на Place Details не касается.
 
-**Правило:** когда мест с Google Place ID станет больше ~450, поднимите дневной
+**Правило:** когда мест с Google Place ID станет больше ~690, поднимите дневной
 лимит до их количества плюс 10 %.
 
 Квоты Google применяются неточно (могут пропустить чуть больше), сбрасываются
@@ -395,8 +395,8 @@ Google возвращает `Monday: 9:00 AM – 5:30 PM`. Синхрониза�
 - Ключ: `coffeemap-server places sync`, ограничен **только** Places API (New),
   без ограничения по IP (скрипт запускается и локально, и на сервере).
   Хранится в `.env` как `GOOGLE_PLACES_API_KEY`, в git не коммитится.
-- Квота: `GetPlaceRequest per day` = **500** (поставлена 2026-10-06 при раскатке,
-  до этого было 125 000 по умолчанию). `GetPlaceRequest per minute` = 600. Где: Google Cloud console → проект
+- Квота: `GetPlaceRequest per day` = **760** (поднята 2026-12-24 с 500, когда мест
+  стало около 690; 500 поставлена 2026-10-06 при раскатке, до этого было 125 000 по умолчанию). `GetPlaceRequest per minute` = 600. Где: Google Cloud console → проект
   `berlin-coffee-f0bf8` → Places API (New) → Quotas & System Limits.
 - Бюджет: `coffeemap minimal budget`, $1/мес, только оповещения.
 - В проекте есть старый ключ `API key 2` (июль 2025) **без ограничений**. С включённым
@@ -418,7 +418,7 @@ Details за 1–5.10), дневная квота 500. Следующий шаг
    в последние два дня, округлить вверх).
 3. Против production: `budget --set=<это число> --reason="seed from GMP console"`.
 4. Google Cloud console → проект `berlin-coffee-f0bf8` → Places API (New) →
-   Quotas & System Limits → `GetPlaceRequest per day` → **500**.
+   Quotas & System Limits → `GetPlaceRequest per day` → **500** (с 2026-12-24 — 760).
    `GetPlaceRequest per minute` и все строки `SearchTextRequest` не трогать.
 5. `budget` — убедиться, что цифры месяца верные. Затем, когда синхронизация
    понадобится и владелец даст добро, первый `plan --limit=5`.
