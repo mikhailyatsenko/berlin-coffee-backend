@@ -93,9 +93,10 @@ export async function getPlacesWithStats(
         },
       },
     },
-    // Sort by rating from highest to lowest
+    // Sort by rating from highest to lowest; _id last, so that pages of Places
+    // with equal ratings neither repeat nor skip any
     {
-      $sort: { unroundedAverageRating: -1 },
+      $sort: { unroundedAverageRating: -1, _id: 1 },
     },
     // Apply pagination after sorting
     { $skip: offset },
