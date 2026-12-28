@@ -47,9 +47,7 @@ export const collectionResolver: QueryResolvers["collection"] = async (
         properties: {
           ...formatted.properties,
           openingHours: place.properties.openingHours ?? [],
-          features: featuresOf(place.properties.additionalInfo).map(
-            ({ id, label }) => ({ id, label }),
-          ),
+          features: featuresOf(place.properties.additionalInfo),
         },
       };
     }),

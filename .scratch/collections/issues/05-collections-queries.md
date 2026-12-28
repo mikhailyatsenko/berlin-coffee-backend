@@ -4,7 +4,7 @@
 
 **Blocked by:** 04 (The Ortsteil of a Place)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Spec:** `../berlincoffeemap/.scratch/collections/spec-2-collections.md`, the Backend section; decisions in `decisions.md` next to it. Read both first and don't reopen the decisions.
 
@@ -16,13 +16,31 @@ Counts on 2026-12-28, for a sanity check only (not for tests): 19 for work in Fr
 
 A push to `main` deploys the server: push only with the owner's consent. The repository is public.
 
-- [ ] A summary query returns all 28: Ortsteil (id, name, Neighborhood), theme, total
-- [ ] It doesn't run a query per Collection, and may be cached for a few minutes; it holds nothing personal
-- [ ] A second query returns one Collection's Places and total, all of them, by Average rating, then Rating count, then name
-- [ ] An unknown Ortsteil or theme is a `BAD_USER_INPUT` error
-- [ ] Closed Places are left out; so is a Place whose Average rating is 3.96, although it shows as 4.0
-- [ ] Each Place has weekly hours, Features, and the caller's own Favorite and Rating
-- [ ] Tests show that the list's length, its total and the summary's number agree
-- [ ] A test shows that in Friedrichshain-Kreuzberg a theme's two Collections add up to its Shortlist's total (for work, once ticket 02 is in)
-- [ ] GraphQL types are regenerated and committed; `npm test` and the type check pass
+- [x] A summary query returns all 28: Ortsteil (id, name, Neighborhood), theme, total
+- [x] It doesn't run a query per Collection, and may be cached for a few minutes; it holds nothing personal
+- [x] A second query returns one Collection's Places and total, all of them, by Average rating, then Rating count, then name
+- [x] An unknown Ortsteil or theme is a `BAD_USER_INPUT` error
+- [x] Closed Places are left out; so is a Place whose Average rating is 3.96, although it shows as 4.0
+- [x] Each Place has weekly hours, Features, and the caller's own Favorite and Rating
+- [x] Tests show that the list's length, its total and the summary's number agree
+- [x] A test shows that in Friedrichshain-Kreuzberg a theme's two Collections add up to its Shortlist's total (for work, once ticket 02 is in)
+- [x] GraphQL types are regenerated and committed; `npm test` and the type check pass
 - [ ] Deployed, and the summary compared with the counts above in production
+
+## Comments
+
+**2026-12-28, implemented.** `collections` returns 28 rows of `ortsteil`, `theme`, `total`; `collection(ortsteil: ID!, theme: ID!)` returns `total` and `places`. Both are in `src/graphql/resolvers/collectionsResolver/` and use the filtering code of `filteredPlaces`. Theme ids are those of `ShortlistId`. Tests: `tests/collections.test.ts`.
+
+Checked before the deploy: the Places of the public API (read only), filtered by each theme's Feature and minimum rating 4 and sorted into Ortsteile by the built module, give exactly the 28 numbers in `decisions.md`. The new queries themselves have not run in production.
+
+Small decisions:
+
+- The themes are the rows of `SHORTLISTS`, not a second list. A new Shortlist therefore also adds a theme, seven more Collections; the comment there says so.
+- The summary, the list and the Shortlists run the same condition, the theme's Amenities. It finds the same Places as the theme's Feature.
+- The summary is cached for 5 minutes in the server's memory, so for that long it can differ from a list just asked for.
+- `collection` first finds the Places in the Ortsteil by coordinates, then reads Reviews for those only. The stored Neighborhood isn't consulted: a Place with a wrong one is still in the right Collection.
+- Hours and Amenities are read only when asked for with `withDetails`; the other lists don't ask.
+- `ortsteil` stays null on a Collection's Places: the caller already knows it.
+- Review found one repeated mapping, removed. It also noted, as in tickets 01 and 04, that test files repeat the ApolloServer `run()` helper, left as is, and that `collection` and `collections` are close names; those are given.
+
+Still open: the deploy and the comparison in production.
