@@ -12,6 +12,10 @@ _Avoid_: Coffee shop, cafe, spot, location
 The Berlin Bezirk a Place is in, one of the city's twelve, e.g. Friedrichshain-Kreuzberg.
 _Avoid_: District, area, Kiez, Ortsteil
 
+**Ortsteil**:
+The officially bounded part of Berlin a Place stands in, e.g. Kreuzberg. Worked out from the Place's coordinates, never stored. Smaller than a Neighborhood: Friedrichshain-Kreuzberg holds two. Mitte is the name of both an Ortsteil and a Neighborhood, so say which one is meant. We hold boundaries for seven; a Place elsewhere has none here.
+_Avoid_: Kiez, locality, Neighborhood (the larger area), district
+
 **Amenity**:
 A factual feature of a Place imported from Google, such as dine-in or wheelchair access. Data, not opinion. Stored as `additionalInfo` on a Place.
 _Avoid_: Tag, additional info
@@ -119,6 +123,7 @@ The database and code predate the glossary in places. Use the glossary term in p
 | Place                   | `NewPlace` model, `newplaces` collection                                |
 | Amenity                 | `properties.additionalInfo`                                             |
 | Feature                 | `FEATURE_GROUPS` in `src/amenities/features.ts`, with the Amenities left out on purpose in `HIDDEN_AMENITIES`; a Place's `type: "Feature"` is GeoJSON, unrelated |
+| Ortsteil                | `ORTSTEILE` and `ortsteilAt` in `src/geography/ortsteile.ts`, with the official boundaries in `ortsteilBoundaries.ts` beside it |
 | Photo                   | `reviewImages` (a count on the Interaction; the client renders `image_1..image_N` from it, so it only grows after the file is stored) |
 | Guest identity          | `GuestIdentity` model                                                   |
 | Place suggestion        | `PlaceSuggestion` model (`src/models/PlaceSuggestion.ts`); its status is `pending`, `published` or `rejected`; its photos are Place photos, never Photos |

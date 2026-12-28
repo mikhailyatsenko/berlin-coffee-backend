@@ -58,6 +58,15 @@ enum BusinessStatus {
   CLOSED_PERMANENTLY
 }
 
+"One of the seven Ortsteile we have boundaries for, e.g. Kreuzberg. Smaller than a Neighborhood."
+type Ortsteil {
+  "Also its slug, e.g. prenzlauer-berg."
+  id: ID!
+  name: String!
+  "The Neighborhood it is part of."
+  neighborhood: String!
+}
+
 type PlaceProperties {
   id: ID!
   name: String!
@@ -88,6 +97,8 @@ type PlaceProperties {
   website: String
   "OPERATIONAL when no status is stored. Filled by place only, null elsewhere: lists leave closed Places out."
   businessStatus: BusinessStatus
+  "The Ortsteil the Place's coordinates are in, null outside the seven. Filled by place only, null elsewhere."
+  ortsteil: Ortsteil
 }
 
 type PlaceReviews {

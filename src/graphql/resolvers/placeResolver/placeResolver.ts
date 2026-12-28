@@ -1,3 +1,4 @@
+import { ortsteilAt } from "../../../geography/ortsteile.js";
 import { businessStatusOf } from "../../../models/Place.js";
 import { badInput, notFound } from "../../errors.js";
 import type { Place, QueryResolvers } from "../../generated/types.js";
@@ -69,6 +70,7 @@ export const placeResolver: QueryResolvers["place"] = async (
       phone: place.properties.phone || null,
       website: place.properties.website || null,
       businessStatus: businessStatusOf(place.properties.businessStatus),
+      ortsteil: ortsteilAt(place.geometry.coordinates),
       shortlistIds: [],
     },
   };

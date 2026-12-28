@@ -437,6 +437,16 @@ export type OpeningHour = {
   hours: Scalars['String']['output'];
 };
 
+/** One of the seven Ortsteile we have boundaries for, e.g. Kreuzberg. Smaller than a Neighborhood. */
+export type Ortsteil = {
+  __typename?: 'Ortsteil';
+  /** Also its slug, e.g. prenzlauer-berg. */
+  id: Scalars['ID']['output'];
+  name: Scalars['String']['output'];
+  /** The Neighborhood it is part of. */
+  neighborhood: Scalars['String']['output'];
+};
+
 export type Place = {
   __typename?: 'Place';
   geometry: Geometry;
@@ -467,6 +477,8 @@ export type PlaceProperties = {
   name: Scalars['String']['output'];
   neighborhood?: Maybe<Scalars['String']['output']>;
   openingHours?: Maybe<Array<OpeningHour>>;
+  /** The Ortsteil the Place's coordinates are in, null outside the seven. Filled by place only, null elsewhere. */
+  ortsteil?: Maybe<Ortsteil>;
   /** The Characteristics the caller marked in their own Review. Filled by filteredPlaces and neighborhoodShortlists only, null elsewhere. */
   ownCharacteristics?: Maybe<Array<Characteristic>>;
   /** The caller's own Rating (User or Guest). Filled by filteredPlaces and neighborhoodShortlists only, null elsewhere. */
@@ -844,6 +856,7 @@ export type ResolversTypes = {
   LogoutResponse: ResolverTypeWrapper<LogoutResponse>;
   Mutation: ResolverTypeWrapper<{}>;
   OpeningHour: ResolverTypeWrapper<OpeningHour>;
+  Ortsteil: ResolverTypeWrapper<Ortsteil>;
   Place: ResolverTypeWrapper<Place>;
   PlaceProperties: ResolverTypeWrapper<PlaceProperties>;
   PlaceReviews: ResolverTypeWrapper<PlaceReviews>;
@@ -899,6 +912,7 @@ export type ResolversParentTypes = {
   LogoutResponse: LogoutResponse;
   Mutation: {};
   OpeningHour: OpeningHour;
+  Ortsteil: Ortsteil;
   Place: Place;
   PlaceProperties: PlaceProperties;
   PlaceReviews: PlaceReviews;
@@ -1097,6 +1111,13 @@ export type OpeningHourResolvers<ContextType = Context, ParentType extends Resol
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 };
 
+export type OrtsteilResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Ortsteil'] = ResolversParentTypes['Ortsteil']> = {
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  neighborhood?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
 export type PlaceResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Place'] = ResolversParentTypes['Place']> = {
   geometry?: Resolver<ResolversTypes['Geometry'], ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
@@ -1123,6 +1144,7 @@ export type PlacePropertiesResolvers<ContextType = Context, ParentType extends R
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   neighborhood?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   openingHours?: Resolver<Maybe<Array<ResolversTypes['OpeningHour']>>, ParentType, ContextType>;
+  ortsteil?: Resolver<Maybe<ResolversTypes['Ortsteil']>, ParentType, ContextType>;
   ownCharacteristics?: Resolver<Maybe<Array<ResolversTypes['Characteristic']>>, ParentType, ContextType>;
   ownRating?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
   phone?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
@@ -1291,6 +1313,7 @@ export type Resolvers<ContextType = Context> = {
   LogoutResponse?: LogoutResponseResolvers<ContextType>;
   Mutation?: MutationResolvers<ContextType>;
   OpeningHour?: OpeningHourResolvers<ContextType>;
+  Ortsteil?: OrtsteilResolvers<ContextType>;
   Place?: PlaceResolvers<ContextType>;
   PlaceProperties?: PlacePropertiesResolvers<ContextType>;
   PlaceReviews?: PlaceReviewsResolvers<ContextType>;
