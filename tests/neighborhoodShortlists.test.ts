@@ -101,6 +101,18 @@ test("all four Shortlists come back in order, with their Amenities", async () =>
   );
 });
 
+test("each Shortlist names its Features, by catalogue id", async () => {
+  assert.deepEqual(
+    (await shortlists()).map((s) => [s.id, s.featureIds]),
+    [
+      ["work", ["laptopFriendly", "wifi"]],
+      ["dogFriendly", ["dogsAllowed"]],
+      ["outdoorSeating", ["outdoorSeating"]],
+      ["breakfastBrunch", ["breakfastBrunch"]],
+    ],
+  );
+});
+
 test("a Place qualifies only with all Amenities of the set", async () => {
   await seedPlace("Both", ["Good for working on laptop", "Wi-Fi"], [5]);
   await seedPlace("Laptop only", ["Good for working on laptop"], [5]);
@@ -233,7 +245,7 @@ test("places have the shape filteredPlaces gives them, and isFavorite is the cal
   assert.equal(fromShortlist.properties.ratingCount, 2);
 });
 
-test("filteredPlaces with a Shortlist's Amenities and minRating 4 agrees on the total", async () => {
+test("filteredPlaces with a Shortlist's Amenities or its Features, and minRating 4, agrees on the total", async () => {
   await seedPlace(
     "Work both",
     ["Good for working on laptop", "Free Wi-Fi"],
@@ -254,13 +266,19 @@ test("filteredPlaces with a Shortlist's Amenities and minRating 4 agrees on the 
   await seedPlace("Brunch", ["Brunch"], [5]);
   await seedPlace("Breakfast", ["Breakfast"], [4]);
 
-  for (const { id, amenities, total } of await shortlists()) {
-    const filtered = await callResolver(
+  for (const { id, amenities, featureIds, total } of await shortlists()) {
+    const byAmenities = await callResolver(
       filteredPlacesResolver,
       { neighborhood: ["Mitte"], additionalInfo: amenities, minRating: 4 },
       {},
     );
-    assert.equal(filtered.total, total, id);
+    assert.equal(byAmenities.total, total, `${id} by Amenities`);
+    const byFeatures = await callResolver(
+      filteredPlacesResolver,
+      { neighborhood: ["Mitte"], featureIds, minRating: 4 },
+      {},
+    );
+    assert.equal(byFeatures.total, total, `${id} by Features`);
   }
   assert.deepEqual(
     (await shortlists()).map((s) => s.total),

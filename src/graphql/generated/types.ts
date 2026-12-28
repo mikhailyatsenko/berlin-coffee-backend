@@ -448,6 +448,8 @@ export type PlaceProperties = {
   characteristicCounts?: Maybe<CharacteristicCounts>;
   description: Scalars['String']['output'];
   favoriteCount: Scalars['Int']['output'];
+  /** The Place's Features, in catalogue order. Filled by place only, null elsewhere. */
+  features?: Maybe<Array<Feature>>;
   googleId?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
   image: Scalars['String']['output'];
@@ -666,6 +668,8 @@ export type Shortlist = {
   __typename?: 'Shortlist';
   /** Canonical Amenity names, for the map's Filters. */
   amenities: Array<Scalars['String']['output']>;
+  /** The Shortlist as Feature ids, for the map's Filters. */
+  featureIds: Array<Scalars['ID']['output']>;
   id: ShortlistId;
   /** Top 5 by Average rating. */
   places: Array<Place>;
@@ -1099,6 +1103,7 @@ export type PlacePropertiesResolvers<ContextType = Context, ParentType extends R
   characteristicCounts?: Resolver<Maybe<ResolversTypes['CharacteristicCounts']>, ParentType, ContextType>;
   description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   favoriteCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  features?: Resolver<Maybe<Array<ResolversTypes['Feature']>>, ParentType, ContextType>;
   googleId?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   image?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -1195,6 +1200,7 @@ export type ReviewResolvers<ContextType = Context, ParentType extends ResolversP
 
 export type ShortlistResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Shortlist'] = ResolversParentTypes['Shortlist']> = {
   amenities?: Resolver<Array<ResolversTypes['String']>, ParentType, ContextType>;
+  featureIds?: Resolver<Array<ResolversTypes['ID']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ShortlistId'], ParentType, ContextType>;
   places?: Resolver<Array<ResolversTypes['Place']>, ParentType, ContextType>;
   total?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;

@@ -186,15 +186,46 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
   },
 ];
 
+/** Every Feature, in catalogue order. */
+const FEATURES = FEATURE_GROUPS.flatMap(({ features }) => features);
+
 const featureById = new Map(
-  FEATURE_GROUPS.flatMap(({ features }) =>
-    features.map((feature) => [feature.id, feature] as const),
-  ),
+  FEATURES.map((feature) => [feature.id, feature] as const),
 );
 
 /** The Feature with this id, undefined when the catalogue has none. */
 export function findFeature(id: string): Feature | undefined {
   return featureById.get(id);
+}
+
+/**
+ * A Place's Amenities as stored: Google's categories, each a list of
+ * `{ [Amenity]: boolean }`. The database does not enforce the shape, so nulls
+ * are possible.
+ */
+type StoredAmenities = Record<
+  string,
+  (Record<string, boolean> | null)[] | null
+>;
+
+/**
+ * The Features a Place has, in catalogue order. The same rule as
+ * filteredPlaces(featureIds) applies in the database: any one Amenity of the
+ * Feature, in any category, that is exactly true.
+ */
+export function featuresOf(
+  additionalInfo: StoredAmenities | null | undefined,
+): Feature[] {
+  const present = new Set(
+    Object.values(additionalInfo ?? {})
+      .flat()
+      .flatMap((item) => Object.entries(item ?? {}))
+      .filter(([, value]) => value === true)
+      .map(([amenity]) => amenity),
+  );
+  return FEATURES.filter(({ amenities }) =>
+    amenities.some((amenity) => present.has(amenity)),
+  );
 }
 
 /**

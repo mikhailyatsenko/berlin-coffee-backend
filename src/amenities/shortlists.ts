@@ -6,14 +6,32 @@
  * owns the titles, the anchors and the card questions.
  *
  * Amenities are canonical names, spelled as Google lists them in
- * availableAdditionalInfoTags. To add a Shortlist (Kids, Vegan), add a row and
- * the id to the ShortlistId enum in the schema.
+ * availableAdditionalInfoTags. featureIds name the same choice in the Feature
+ * catalogue (see features.ts), for the link to the map: they do not pick the
+ * Places, but must find the same ones as the Amenities do. To add a Shortlist
+ * (Kids, Vegan), add a row and the id to the ShortlistId enum in the schema.
  */
 export const SHORTLISTS = [
-  { id: "work", amenities: ["Good for working on laptop", "Wi-Fi"] },
-  { id: "dogFriendly", amenities: ["Dogs allowed"] },
-  { id: "outdoorSeating", amenities: ["Outdoor seating"] },
-  { id: "breakfastBrunch", amenities: ["Breakfast"] },
+  {
+    id: "work",
+    amenities: ["Good for working on laptop", "Wi-Fi"],
+    featureIds: ["laptopFriendly", "wifi"],
+  },
+  {
+    id: "dogFriendly",
+    amenities: ["Dogs allowed"],
+    featureIds: ["dogsAllowed"],
+  },
+  {
+    id: "outdoorSeating",
+    amenities: ["Outdoor seating"],
+    featureIds: ["outdoorSeating"],
+  },
+  {
+    id: "breakfastBrunch",
+    amenities: ["Breakfast"],
+    featureIds: ["breakfastBrunch"],
+  },
 ] as const;
 
 /** Places on a Shortlist's `places`; `total` counts them all. */

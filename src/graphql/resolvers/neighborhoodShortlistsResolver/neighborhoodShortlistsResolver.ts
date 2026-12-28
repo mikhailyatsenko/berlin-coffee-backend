@@ -19,7 +19,7 @@ export const neighborhoodShortlistsResolver: QueryResolvers["neighborhoodShortli
 
     // The same filter as the map's "See all N", so `total` is that N
     return await Promise.all(
-        SHORTLISTS.map(async ({ id, amenities }) => {
+        SHORTLISTS.map(async ({ id, amenities, featureIds }) => {
             const { places, total } = await getFilteredPlacesWithStats(
                 actor,
                 normalizedNeighborhood,
@@ -30,6 +30,7 @@ export const neighborhoodShortlistsResolver: QueryResolvers["neighborhoodShortli
             return {
                 id,
                 amenities: [...amenities],
+                featureIds: [...featureIds],
                 places: places.map(formatFilteredPlace),
                 total,
             };

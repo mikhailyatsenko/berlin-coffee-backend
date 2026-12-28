@@ -1,7 +1,7 @@
 /**
- * The Feature catalogue as an API client sees it: featureGroups lists it and
- * filteredPlaces(featureIds) finds Places by it. Queries run through a real
- * ApolloServer against a throwaway mongod.
+ * The Feature catalogue as an API client sees it: featureGroups lists it,
+ * filteredPlaces(featureIds) finds Places by it and place names a Place's own
+ * Features. Queries run through a real ApolloServer against a throwaway mongod.
  *
  * Run: npm test
  */
@@ -17,6 +17,7 @@ const { default: Place } = await import("../src/models/Place.js");
 const { default: Interaction } = await import("../src/models/Interaction.js");
 const { typeDefs, resolvers } = await import("../src/graphql/index.js");
 const { formatError } = await import("../src/graphql/formatError.js");
+const { cache } = await import("../src/utils/cache.js");
 
 useThrowawayMongod();
 
@@ -109,12 +110,13 @@ test("featureGroups lists the catalogue in display order, on an empty database",
 /** Google's shape: categories of one-key objects. */
 type AdditionalInfo = Record<string, Record<string, boolean>[]>;
 
+/** Returns the Place id. */
 async function seedPlace(
   name: string,
   additionalInfo: AdditionalInfo,
   properties: Record<string, unknown> = {},
 ) {
-  await Place.create({
+  const place = await Place.create({
     geometry: { coordinates: [13.4, 52.5] },
     properties: {
       name,
@@ -124,6 +126,21 @@ async function seedPlace(
       ...properties,
     },
   });
+  const placeId = place._id.toString();
+  // Keep `place` off ImageKit: its image list comes from the cache.
+  cache.set(`images:${placeId}`, [], 60_000);
+  return placeId;
+}
+
+/** The Features `place` gives for one Place. */
+async function placeFeatures(placeId: string) {
+  const { place } = await run(
+    `query ($placeId: ID!) {
+      place(placeId: $placeId) { properties { features { id label } } }
+    }`,
+    { placeId },
+  );
+  return place.properties.features as { id: string; label: string }[] | null;
 }
 
 /** The names of the Places filteredPlaces finds, sorted. */
@@ -207,10 +224,19 @@ const AMENITIES_BY_FEATURE: Record<string, string[]> = {
   ],
 };
 
-test("each Feature finds the Places with any one of its Amenities, and no others", async () => {
+test("each Feature finds the Places with any one of its Amenities and no others, and place gives them the same Features", async () => {
   const amenities = new Set(Object.values(AMENITIES_BY_FEATURE).flat());
   for (const amenity of [...amenities, "Dine-in"]) {
-    await seedPlace(amenity, { "Some category": [{ [amenity]: true }] });
+    const placeId = await seedPlace(amenity, {
+      "Some category": [{ [amenity]: true }],
+    });
+    assert.deepEqual(
+      (await placeFeatures(placeId))?.map(({ id }) => id),
+      Object.keys(AMENITIES_BY_FEATURE).filter((featureId) =>
+        AMENITIES_BY_FEATURE[featureId].includes(amenity),
+      ),
+      amenity,
+    );
   }
 
   for (const [featureId, expected] of Object.entries(AMENITIES_BY_FEATURE)) {
@@ -247,12 +273,74 @@ test("an accessible entrance does not promise an accessible restroom", async () 
 });
 
 test("an Amenity that is false does not count", async () => {
-  await seedPlace("No Wifi", { Amenities: [{ "Wi-Fi": false }] });
-  await seedPlace("Some Wifi", {
+  const noWifi = await seedPlace("No Wifi", {
+    Amenities: [{ "Wi-Fi": false }],
+  });
+  const someWifi = await seedPlace("Some Wifi", {
     Amenities: [{ "Wi-Fi": false }, { "Free Wi-Fi": true }],
   });
 
   assert.deepEqual(await namesFor({ featureIds: ["wifi"] }), ["Some Wifi"]);
+  assert.deepEqual(await placeFeatures(noWifi), []);
+  assert.deepEqual(await placeFeatures(someWifi), [{ id: "wifi", label: "Wi-Fi" }]);
+});
+
+test("place lists each Feature once, in catalogue order, whatever order Google uses", async () => {
+  const placeId = await seedPlace("Everything", {
+    Accessibility: [{ "Wheelchair accessible restroom": true }],
+    Children: [{ "High chairs": true }, { "Good for kids": true }],
+    Amenities: [{ "Free Wi-Fi": true }, { "Wi-Fi": true }],
+  });
+
+  assert.deepEqual(await placeFeatures(placeId), [
+    { id: "wifi", label: "Wi-Fi" },
+    { id: "kidFriendly", label: "Kid-friendly" },
+    { id: "wheelchairRestroom", label: "Wheelchair-accessible restroom" },
+    { id: "restroom", label: "Restroom" },
+  ]);
+});
+
+test("a null among the Amenities breaks neither the filter nor place", async () => {
+  const placeId = await seedPlace("Gaps", {});
+  await Place.collection.updateOne(
+    { "properties.name": "Gaps" },
+    {
+      $set: {
+        "properties.additionalInfo": {
+          Amenities: [null, { "Wi-Fi": true }],
+          Children: null,
+        },
+      },
+    },
+  );
+
+  assert.deepEqual(await namesFor({ featureIds: ["wifi"] }), ["Gaps"]);
+  assert.deepEqual(await placeFeatures(placeId), [{ id: "wifi", label: "Wi-Fi" }]);
+});
+
+test("place gives an empty list to a Place without Features; other queries give null", async () => {
+  const bare = await seedPlace("Bare", {});
+  const hiddenOnly = await seedPlace("Hidden Only", {
+    "Service options": [{ "Dine-in": true }],
+  });
+  const wifi = await seedPlace("Wifi", { Amenities: [{ "Wi-Fi": true }] });
+  // Imported straight into the database, so without the schema's default
+  await Place.collection.updateOne(
+    { "properties.name": "Bare" },
+    { $unset: { "properties.additionalInfo": "" } },
+  );
+
+  assert.deepEqual(await placeFeatures(bare), []);
+  assert.deepEqual(await placeFeatures(hiddenOnly), []);
+  assert.equal((await placeFeatures(wifi))?.length, 1);
+
+  const { places, filteredPlaces } = await run(`{
+    places { places { properties { features { id } } } }
+    filteredPlaces { places { properties { features { id } } } }
+  }`);
+  const allNull = Array(3).fill({ properties: { features: null } });
+  assert.deepEqual(places.places, allNull);
+  assert.deepEqual(filteredPlaces.places, allNull);
 });
 
 test("an empty list and null filter by nothing", async () => {

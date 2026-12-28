@@ -21,6 +21,8 @@ type Shortlist {
   id: ShortlistId!
   "Canonical Amenity names, for the map's Filters."
   amenities: [String!]!
+  "The Shortlist as Feature ids, for the map's Filters."
+  featureIds: [ID!]!
   "Top 5 by Average rating."
   places: [Place!]!
   "All Places that qualify."
@@ -69,6 +71,8 @@ type PlaceProperties {
   shortlistIds: [ShortlistId!]!
   "How many Reviews marked each Characteristic. Filled by place only, null elsewhere."
   characteristicCounts: CharacteristicCounts
+  "The Place's Features, in catalogue order. Filled by place only, null elsewhere."
+  features: [Feature!]
   additionalInfo: JSON
   googleId: String
   neighborhood: String

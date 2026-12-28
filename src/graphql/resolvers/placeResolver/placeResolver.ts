@@ -4,6 +4,7 @@ import { resolveActorRef } from "../../../utils/reviewActor.js";
 import { getPlaceWithStatsById } from "./services/placeAggregationService.js";
 import { getPlaceImages } from "../../../utils/imagekit.js";
 import { cache } from "../../../utils/cache.js";
+import { featuresOf } from "../../../amenities/features.js";
 
 export const placeResolver: QueryResolvers["place"] = async (
   _parent,
@@ -55,6 +56,9 @@ export const placeResolver: QueryResolvers["place"] = async (
       averageRating: place.averageRating,
       ratingCount: place.ratingCount,
       characteristicCounts: place.characteristicCounts,
+      features: featuresOf(place.properties.additionalInfo).map(
+        ({ id, label }) => ({ id, label }),
+      ),
       favoriteCount: place.favoriteCount,
       isFavorite: place.isFavorite,
       additionalInfo: place.properties.additionalInfo || {},
