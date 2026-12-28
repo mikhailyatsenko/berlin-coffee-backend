@@ -21,7 +21,7 @@ A push to `main` deploys the server: push only with the owner's consent. The rep
 - [x] A test holds the error codes: `NOT_FOUND` for an unknown id, `BAD_USER_INPUT` for a malformed one
 - [x] Nothing is removed or renamed; no data migration
 - [x] Tests run through the resolver against the throwaway mongod; GraphQL types are regenerated and committed; `npm test` and the type check pass
-- [ ] Deployed, and one closed Place checked in production through the public API
+- [x] Deployed, and one closed Place checked in production through the public API
 
 ## Comments
 
@@ -35,3 +35,5 @@ Small decisions:
 - Review also noted that several test files repeat the same ApolloServer `run()` helper. Left as is: moving it to `tests/support/` touches tests outside this ticket.
 
 Still open: the deploy and the production check of a closed Place.
+
+**2026-12-28.** Deployed as `1e52129` and checked by a script through the public API. The site then in production was checked by sending its own queries, not in a browser.

@@ -25,7 +25,7 @@ A push to `main` deploys the server: push only with the owner's consent. The rep
 - [x] Tests show that the list's length, its total and the summary's number agree
 - [x] A test shows that in Friedrichshain-Kreuzberg a theme's two Collections add up to its Shortlist's total (for work, once ticket 02 is in)
 - [x] GraphQL types are regenerated and committed; `npm test` and the type check pass
-- [ ] Deployed, and the summary compared with the counts above in production
+- [x] Deployed, and the summary compared with the counts above in production
 
 ## Comments
 
@@ -44,3 +44,5 @@ Small decisions:
 - Review found one repeated mapping, removed. It also noted, as in tickets 01 and 04, that test files repeat the ApolloServer `run()` helper, left as is, and that `collection` and `collections` are close names; those are given.
 
 Still open: the deploy and the comparison in production.
+
+**2026-12-28.** Deployed as `1e52129` and checked by a script through the public API. The site then in production was checked by sending its own queries, not in a browser.
