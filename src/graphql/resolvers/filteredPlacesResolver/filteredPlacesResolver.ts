@@ -31,6 +31,7 @@ export const filteredPlacesResolver: QueryResolvers["filteredPlaces"] = async (
         normalizedNeighborhood,
         minRating,
         additionalInfo,
+        { featureIds: args.featureIds ?? undefined },
     );
 
     // Convert to GraphQL format

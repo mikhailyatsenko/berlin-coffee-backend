@@ -10,6 +10,7 @@ const schemaFiles = [
   "./typeDefs/types/place.graphql",
   "./typeDefs/types/review.graphql",
   "./typeDefs/types/characteristic.graphql",
+  "./typeDefs/types/feature.graphql",
   "./typeDefs/types/common.graphql",
   "./typeDefs/types/guest.graphql",
   "./typeDefs/types/placeSuggestion.graphql",

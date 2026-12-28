@@ -132,6 +132,21 @@ export type FavoritePlacesResponse = {
   total: Scalars['Int']['output'];
 };
 
+/** One choice offered in Filters. A Place has it when it has any of its Amenities. */
+export type Feature = {
+  __typename?: 'Feature';
+  id: Scalars['ID']['output'];
+  label: Scalars['String']['output'];
+};
+
+export type FeatureGroup = {
+  __typename?: 'FeatureGroup';
+  /** In display order. */
+  features: Array<Feature>;
+  id: Scalars['ID']['output'];
+  label: Scalars['String']['output'];
+};
+
 export type Geometry = {
   __typename?: 'Geometry';
   coordinates: Array<Scalars['Float']['output']>;
@@ -557,6 +572,8 @@ export type Query = {
   availableNeighborhoods: AvailableNeighborhoodsResponse;
   currentUser?: Maybe<User>;
   favoritePlaces: Array<FavoritePlace>;
+  /** Every Feature, by group, in display order. */
+  featureGroups: Array<FeatureGroup>;
   filteredPlaces: PlacesResponse;
   /**
    * Up to three Google Place ID candidates for a suggestion, free ("IDs Only"
@@ -578,6 +595,7 @@ export type Query = {
 
 export type QueryFilteredPlacesArgs = {
   additionalInfo?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+  featureIds?: InputMaybe<Array<Scalars['ID']['input']>>;
   minRating?: InputMaybe<Scalars['Float']['input']>;
   neighborhood?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
 };
@@ -801,6 +819,8 @@ export type ResolversTypes = {
   DeleteReviewResult: ResolverTypeWrapper<DeleteReviewResult>;
   FavoritePlace: ResolverTypeWrapper<FavoritePlace>;
   FavoritePlacesResponse: ResolverTypeWrapper<FavoritePlacesResponse>;
+  Feature: ResolverTypeWrapper<Feature>;
+  FeatureGroup: ResolverTypeWrapper<FeatureGroup>;
   Float: ResolverTypeWrapper<Scalars['Float']['output']>;
   Geometry: ResolverTypeWrapper<Geometry>;
   GoogleIdCandidate: ResolverTypeWrapper<GoogleIdCandidate>;
@@ -854,6 +874,8 @@ export type ResolversParentTypes = {
   DeleteReviewResult: DeleteReviewResult;
   FavoritePlace: FavoritePlace;
   FavoritePlacesResponse: FavoritePlacesResponse;
+  Feature: Feature;
+  FeatureGroup: FeatureGroup;
   Float: Scalars['Float']['output'];
   Geometry: Geometry;
   GoogleIdCandidate: GoogleIdCandidate;
@@ -979,6 +1001,19 @@ export type FavoritePlaceResolvers<ContextType = Context, ParentType extends Res
 export type FavoritePlacesResponseResolvers<ContextType = Context, ParentType extends ResolversParentTypes['FavoritePlacesResponse'] = ResolversParentTypes['FavoritePlacesResponse']> = {
   places?: Resolver<Array<ResolversTypes['FavoritePlace']>, ParentType, ContextType>;
   total?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
+export type FeatureResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Feature'] = ResolversParentTypes['Feature']> = {
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  label?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
+export type FeatureGroupResolvers<ContextType = Context, ParentType extends ResolversParentTypes['FeatureGroup'] = ResolversParentTypes['FeatureGroup']> = {
+  features?: Resolver<Array<ResolversTypes['Feature']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  label?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 };
 
@@ -1119,6 +1154,7 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   availableNeighborhoods?: Resolver<ResolversTypes['AvailableNeighborhoodsResponse'], ParentType, ContextType>;
   currentUser?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
   favoritePlaces?: Resolver<Array<ResolversTypes['FavoritePlace']>, ParentType, ContextType>;
+  featureGroups?: Resolver<Array<ResolversTypes['FeatureGroup']>, ParentType, ContextType>;
   filteredPlaces?: Resolver<ResolversTypes['PlacesResponse'], ParentType, ContextType, Partial<QueryFilteredPlacesArgs>>;
   findGoogleIdsForSuggestion?: Resolver<Array<ResolversTypes['GoogleIdCandidate']>, ParentType, ContextType, RequireFields<QueryFindGoogleIdsForSuggestionArgs, 'id' | 'token'>>;
   neighborhoodShortlists?: Resolver<Array<ResolversTypes['Shortlist']>, ParentType, ContextType, RequireFields<QueryNeighborhoodShortlistsArgs, 'neighborhood'>>;
@@ -1230,6 +1266,8 @@ export type Resolvers<ContextType = Context> = {
   DeleteReviewResult?: DeleteReviewResultResolvers<ContextType>;
   FavoritePlace?: FavoritePlaceResolvers<ContextType>;
   FavoritePlacesResponse?: FavoritePlacesResponseResolvers<ContextType>;
+  Feature?: FeatureResolvers<ContextType>;
+  FeatureGroup?: FeatureGroupResolvers<ContextType>;
   Geometry?: GeometryResolvers<ContextType>;
   GoogleIdCandidate?: GoogleIdCandidateResolvers<ContextType>;
   GuestIdentityPayload?: GuestIdentityPayloadResolvers<ContextType>;

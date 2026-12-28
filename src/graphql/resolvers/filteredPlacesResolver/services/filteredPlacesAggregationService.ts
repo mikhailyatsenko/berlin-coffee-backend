@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import { placeStatsStages, type PlaceStats } from "../../../../utils/placeStats.js";
 import { ActorRef, ownInteractionCond } from "../../../../utils/reviewActor.js";
 import { amenitySpellings } from "../../../../amenities/synonyms.js";
+import { findFeature } from "../../../../amenities/features.js";
 import { SHORTLISTS } from "../../../../amenities/shortlists.js";
 
 export interface PlaceWithStats extends PlaceStats {
@@ -106,7 +107,19 @@ function hasAllAmenities(names: readonly string[]) {
     };
 }
 
+/** True when the Place has every Feature in `ids`; an unknown id is a Feature no Place has. */
+function hasAllFeatures(ids: readonly string[]) {
+    return {
+        $and: [...new Set(ids)].map((id) => {
+            const feature = findFeature(id);
+            return feature ? { $or: feature.amenities.map(hasAmenity) } : false;
+        }),
+    };
+}
+
 export interface FilteredPlacesOptions {
+    /** Ids from the Feature catalogue; a Place must have every one. */
+    featureIds?: readonly string[];
     /** Best first: Average rating, then Rating count, then name. */
     sortByRating?: boolean;
     /** Caps the returned places; `total` still counts every match. */
@@ -118,7 +131,7 @@ export async function getFilteredPlacesWithStats(
     neighborhood?: string[],
     minRating?: number,
     additionalInfo?: string[],
-    { sortByRating, limit }: FilteredPlacesOptions = {},
+    { featureIds, sortByRating, limit }: FilteredPlacesOptions = {},
 ): Promise<{ places: PlaceWithStats[]; total: number }> {
     // Строим pipeline для агрегации
     const pipeline: mongoose.PipelineStage[] = [{ $match: VISIBLE_PLACE_MATCH }];
@@ -135,6 +148,9 @@ export async function getFilteredPlacesWithStats(
         // Каждая Amenity совпадает по любому своему написанию (OR),
         // а все выбранные Amenities должны выполняться (AND логика)
         pipeline.push({ $match: { $expr: hasAllAmenities(additionalInfo) } });
+    }
+    if (featureIds && featureIds.length > 0) {
+        pipeline.push({ $match: { $expr: hasAllFeatures(featureIds) } });
     }
 
     // Получаем взаимодействия и статистику рейтингов

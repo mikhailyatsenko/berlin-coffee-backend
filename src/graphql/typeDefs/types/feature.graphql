@@ -1,0 +1,12 @@
+"One choice offered in Filters. A Place has it when it has any of its Amenities."
+type Feature {
+  id: ID!
+  label: String!
+}
+
+type FeatureGroup {
+  id: ID!
+  label: String!
+  "In display order."
+  features: [Feature!]!
+}

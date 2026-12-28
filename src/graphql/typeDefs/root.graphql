@@ -2,7 +2,15 @@ type Query {
   place(placeId: ID!): Place!
   currentUser: User
   places(limit: Int, offset: Int = 0): PlacesResponse!
-  filteredPlaces(neighborhood: [String], minRating: Float, additionalInfo: [String]): PlacesResponse!
+  filteredPlaces(
+    neighborhood: [String]
+    minRating: Float
+    additionalInfo: [String]
+    "A Place must have every Feature listed. An unknown id matches no Place."
+    featureIds: [ID!]
+  ): PlacesResponse!
+  "Every Feature, by group, in display order."
+  featureGroups: [FeatureGroup!]!
   neighborhoodShortlists(neighborhood: String!): [Shortlist!]!
   favoritePlaces: [FavoritePlace!]!
   placeReviews(placeId: ID!): PlaceReviews!

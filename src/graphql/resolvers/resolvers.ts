@@ -30,6 +30,7 @@ import { requestPasswordResetResolver } from "./passwordReset/requestPasswordRes
 import { validatePasswordResetTokenResolver } from "./passwordReset/validatePasswordResetTokenResolver.js";
 import { resetPasswordResolver } from "./passwordReset/resetPasswordResolver.js";
 import { availableAdditionalInfoTagsResolver } from "./availableAdditionalInfoTagsResolver/availableAdditionalInfoTagsResolver.js";
+import { featureGroupsResolver } from "./featureGroupsResolver/featureGroupsResolver.js";
 import { availableNeighborhoodsResolver } from "./availableNeighborhoodsResolver/availableNeighborhoodsResolver.js";
 import { reportInaccuracyResolver } from "./reportInaccuracyResolver/reportInaccuracyResolver.js";
 import { createGuestIdentityResolver } from "./guestIdentityResolver/createGuestIdentityResolver.js";
@@ -49,6 +50,7 @@ export const resolvers: Resolvers = {
   Query: {
     places: placesResolver,
     filteredPlaces: filteredPlacesResolver,
+    featureGroups: featureGroupsResolver,
     neighborhoodShortlists: neighborhoodShortlistsResolver,
     favoritePlaces: favoritePlacesResolver,
     place: placeResolver,
