@@ -93,6 +93,12 @@ test("leaves out closed Places, Amenities that are false and missing data", asyn
   assert.ok(report.gone.includes("Wi-Fi"));
 });
 
+test("a category stored as an object instead of a list does not stop the check", async () => {
+  await addPlaces(1, { Amenities: { "Wi-Fi": true } });
+
+  assert.equal((await feature("wifi")).places, 1);
+});
+
 test("marks a Feature on fewer than 20 Places or on more than 75% of them", async () => {
   // Of 40 Places: Quiet 19, Lunch 20, Wi-Fi 30 (75%), Outdoor seating 31.
   const names = (list: string[]) => ({

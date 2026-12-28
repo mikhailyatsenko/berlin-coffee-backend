@@ -7,6 +7,8 @@ import {
 } from "../amenities/features.js";
 import Place, { VISIBLE_PLACE_MATCH } from "../models/Place.js";
 
+// The README names both bounds too: change them together.
+
 /** A Feature on fewer Places than this is worth a second look. */
 export const MIN_PLACES = 20;
 /** So is one on a larger share of Places than this: it hardly narrows the choice. */
@@ -42,15 +44,16 @@ export interface FeatureCheck {
 /**
  * Compares the Feature catalogue with the visible Places. Only reads. Every
  * count is of Places: one that lists an Amenity twice counts once.
+ * Run through checkFeatureCatalogue.ts.
  */
 export async function checkFeatures(): Promise<FeatureCheck> {
-  const places = await Place.find(VISIBLE_PLACE_MATCH, {
+  const visiblePlaces = await Place.find(VISIBLE_PLACE_MATCH, {
     "properties.additionalInfo": 1,
   }).lean();
 
   const found = new Map<string, { categories: Set<string>; places: number }>();
   const featurePlaces = new Map<string, number>();
-  for (const { properties } of places) {
+  for (const { properties } of visiblePlaces) {
     const amenities = amenitiesOf(properties.additionalInfo);
     for (const { category, amenity } of amenities) {
       const entry = found.get(amenity) ?? { categories: new Set(), places: 0 };
@@ -70,7 +73,7 @@ export async function checkFeatures(): Promise<FeatureCheck> {
   );
 
   return {
-    visiblePlaces: places.length,
+    visiblePlaces: visiblePlaces.length,
     unreviewed: [...found]
       .filter(([amenity]) => !reviewed.has(amenity))
       .map(([amenity, { categories, places }]) => ({
@@ -83,7 +86,7 @@ export async function checkFeatures(): Promise<FeatureCheck> {
       ),
     features: FEATURES.map((feature) => {
       const count = featurePlaces.get(feature.id) ?? 0;
-      const share = places.length ? count / places.length : 0;
+      const share = visiblePlaces.length ? count / visiblePlaces.length : 0;
       return {
         feature,
         places: count,

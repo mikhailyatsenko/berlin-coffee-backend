@@ -216,7 +216,9 @@ export function amenitiesOf(
   additionalInfo: StoredAmenities | null | undefined,
 ): { category: string; amenity: string }[] {
   return Object.entries(additionalInfo ?? {}).flatMap(([category, items]) =>
-    (items ?? [])
+    // flat() also takes a category that is a single object, not a list.
+    [items]
+      .flat()
       .flatMap((item) => Object.entries(item ?? {}))
       .filter(([, value]) => value === true)
       .map(([amenity]) => ({ category, amenity })),
