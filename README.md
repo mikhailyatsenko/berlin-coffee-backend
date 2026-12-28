@@ -22,6 +22,37 @@
 ## Scripts
 - [Google Places sync](docs/google-places-sync.md) — refreshes opening hours, phone, website and closed status of places from Google in two phases: `plan` (billed, writes a Sync plan for review) and `apply` (writes the reviewed plan). Read the doc and its rollout checklist before running anything.
 - `src/scripts/repairReviewPhotoCounts.ts` — one-off: lowers `reviewImages` of Reviews whose Photos stop at a missing file in ImageKit. Dry run by default; `--apply` only with the owner's go-ahead. Usage in the file header.
+- `npm run features:check` — compares the Feature catalogue with the Places in the database. See [Feature catalogue check](#feature-catalogue-check).
+
+## Feature catalogue check
+
+Filters offer the Features of a hand-made catalogue, `src/amenities/features.ts`.
+An Amenity name Google starts using later is offered nowhere until someone
+reviews it. Run the check after every import of Places:
+
+    npm run features:check
+
+It runs from `dist/`, so locally `npm run build` first; for production, run it on
+the server from `current` (see [Deploy](#deploy)). It only reads the database
+`MONGO_URI` points at, and counts visible Places only. It prints:
+
+1. **Unreviewed Amenities**, with Google's category and the number of Places.
+   Put each one in `src/amenities/features.ts`:
+   - it means the same as an existing Feature: add it to that Feature's `amenities`;
+   - it helps to choose a Place, is on at least 20 Places and on at most 75% of
+     them: consider a new Feature;
+   - otherwise: add it to `HIDDEN_AMENITIES` under the reason that fits.
+
+   If it is another spelling of a known Amenity, put it where that one is, and
+   add it to `src/amenities/synonyms.ts` too. Then run `npm test` and deploy.
+2. **Every Feature** with its Places and share, marked when it is on fewer than
+   20 Places or on more than 75%. Only a warning: nothing is hidden by itself,
+   decide whether the Feature is still worth offering.
+3. **Catalogue names no visible Place has any more**, for information. They can
+   stay: Google may use them again.
+
+The exit code is 1 when there are unreviewed Amenities or the check failed,
+otherwise 0. It is not part of CI, which has no access to production.
 
 
 ## Place suggestions

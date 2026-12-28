@@ -187,7 +187,7 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
 ];
 
 /** Every Feature, in catalogue order. */
-const FEATURES = FEATURE_GROUPS.flatMap(({ features }) => features);
+export const FEATURES = FEATURE_GROUPS.flatMap(({ features }) => features);
 
 const featureById = new Map(
   FEATURES.map((feature) => [feature.id, feature] as const),
@@ -209,6 +209,21 @@ type StoredAmenities = Record<
 >;
 
 /**
+ * The Amenities a Place has, each with Google's category: those that are
+ * exactly true. One listed in several categories comes back once for each.
+ */
+export function amenitiesOf(
+  additionalInfo: StoredAmenities | null | undefined,
+): { category: string; amenity: string }[] {
+  return Object.entries(additionalInfo ?? {}).flatMap(([category, items]) =>
+    (items ?? [])
+      .flatMap((item) => Object.entries(item ?? {}))
+      .filter(([, value]) => value === true)
+      .map(([amenity]) => ({ category, amenity })),
+  );
+}
+
+/**
  * The Features a Place has, in catalogue order. The same rule as
  * filteredPlaces(featureIds) applies in the database: any one Amenity of the
  * Feature, in any category, that is exactly true.
@@ -217,11 +232,7 @@ export function featuresOf(
   additionalInfo: StoredAmenities | null | undefined,
 ): Feature[] {
   const present = new Set(
-    Object.values(additionalInfo ?? {})
-      .flat()
-      .flatMap((item) => Object.entries(item ?? {}))
-      .filter(([, value]) => value === true)
-      .map(([amenity]) => amenity),
+    amenitiesOf(additionalInfo).map(({ amenity }) => amenity),
   );
   return FEATURES.filter(({ amenities }) =>
     amenities.some((amenity) => present.has(amenity)),
