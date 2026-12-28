@@ -1,4 +1,4 @@
-Status: needs-triage
+Status: resolved (Feature catalogue, see ../berlincoffeemap/.scratch/feature-catalog/spec.md)
 
 ## Problem
 
