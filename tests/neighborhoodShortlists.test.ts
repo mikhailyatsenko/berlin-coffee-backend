@@ -93,7 +93,7 @@ test("all four Shortlists come back in order, with their Amenities", async () =>
   assert.deepEqual(
     result.map((s) => [s.id, s.amenities]),
     [
-      ["work", ["Good for working on laptop", "Wi-Fi"]],
+      ["work", ["Good for working on laptop"]],
       ["dogFriendly", ["Dogs allowed"]],
       ["outdoorSeating", ["Outdoor seating"]],
       ["breakfastBrunch", ["Breakfast"]],
@@ -105,7 +105,7 @@ test("each Shortlist names its Features, by catalogue id", async () => {
   assert.deepEqual(
     (await shortlists()).map((s) => [s.id, s.featureIds]),
     [
-      ["work", ["laptopFriendly", "wifi"]],
+      ["work", ["laptopFriendly"]],
       ["dogFriendly", ["dogsAllowed"]],
       ["outdoorSeating", ["outdoorSeating"]],
       ["breakfastBrunch", ["breakfastBrunch"]],
@@ -113,15 +113,21 @@ test("each Shortlist names its Features, by catalogue id", async () => {
   );
 });
 
-test("a Place qualifies only with all Amenities of the set", async () => {
-  await seedPlace("Both", ["Good for working on laptop", "Wi-Fi"], [5]);
+test("Work takes a Place good for laptops, whether or not it has Wi-Fi", async () => {
+  await seedPlace("Both", ["Good for working on laptop", "Wi-Fi"], [5, 5]);
   await seedPlace("Laptop only", ["Good for working on laptop"], [5]);
   await seedPlace("Wifi only", ["Wi-Fi"], [5]);
 
   const work = await shortlist("work");
 
-  assert.deepEqual(names(work), ["Both"]);
-  assert.equal(work.total, 1);
+  assert.deepEqual(
+    work.places.map((p) => [p.properties.name, p.properties.shortlistIds]),
+    [
+      ["Both", ["work"]],
+      ["Laptop only", ["work"]],
+    ],
+  );
+  assert.equal(work.total, 2);
 });
 
 test("the threshold is 4.0 on the unrounded Average rating", async () => {
@@ -156,16 +162,10 @@ test("places are ordered by Average rating, then Rating count, then name; five a
 });
 
 test("every spelling of an Amenity qualifies", async () => {
-  await seedPlace(
-    "Free wifi",
-    ["Good for working on laptop", "Free Wi-Fi"],
-    [5],
-  );
   await seedPlace("Dogs inside", ["Dogs allowed inside"], [5]);
   await seedPlace("Dogs outside", ["Dogs allowed outside"], [5]);
   await seedPlace("Brunch", ["Brunch"], [5]);
 
-  assert.deepEqual(names(await shortlist("work")), ["Free wifi"]);
   assert.deepEqual(names(await shortlist("dogFriendly")).sort(), [
     "Dogs inside",
     "Dogs outside",
@@ -252,6 +252,7 @@ test("filteredPlaces with a Shortlist's Amenities or its Features, and minRating
     [5],
   );
   await seedPlace("Work laptop", ["Good for working on laptop"], [5]);
+  await seedPlace("Wifi only", ["Wi-Fi"], [5]);
   await seedPlace(
     "Work almost",
     ["Good for working on laptop", "Wi-Fi"],
@@ -282,7 +283,7 @@ test("filteredPlaces with a Shortlist's Amenities or its Features, and minRating
   }
   assert.deepEqual(
     (await shortlists()).map((s) => s.total),
-    [1, 1, 1, 2],
+    [2, 1, 1, 2],
   );
 });
 
@@ -373,7 +374,7 @@ test("shortlistIds lists every Shortlist a Place has the Amenities of, in Shortl
     outdoor.places.map((p) => [p.properties.name, p.properties.shortlistIds]),
     [
       ["Everything", ["work", "dogFriendly", "outdoorSeating", "breakfastBrunch"]],
-      // Work needs both of its Amenities
+      // Wi-Fi alone does not make a Place good for work
       ["Wifi terrace", ["outdoorSeating"]],
     ],
   );

@@ -14,8 +14,9 @@
 export const SHORTLISTS = [
   {
     id: "work",
-    amenities: ["Good for working on laptop", "Wi-Fi"],
-    featureIds: ["laptopFriendly", "wifi"],
+    // No Wi-Fi here: Google often leaves it out, which does not mean there is none.
+    amenities: ["Good for working on laptop"],
+    featureIds: ["laptopFriendly"],
   },
   {
     id: "dogFriendly",

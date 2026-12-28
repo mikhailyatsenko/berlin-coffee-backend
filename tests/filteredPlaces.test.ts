@@ -139,12 +139,12 @@ async function shortlistIdsByName() {
 }
 
 test("shortlistIds lists every Shortlist whose Amenities a Place has, through any spelling", async () => {
-  await seedPlace("Free Wifi Laptop", {
-    Amenities: ["Free Wi-Fi"],
+  await seedPlace("Laptop Brunch", {
+    "Dining options": ["Brunch"],
     Planning: ["Good for working on laptop"],
   });
 
   assert.deepEqual(await shortlistIdsByName(), {
-    "Free Wifi Laptop": ["work"],
+    "Laptop Brunch": ["work", "breakfastBrunch"],
   });
 });

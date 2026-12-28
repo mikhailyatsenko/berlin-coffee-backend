@@ -96,3 +96,6 @@ When done, tell the frontend session: the frontend part of ticket 03 then runs c
 - Frontend session: the frontend part of ticket 03 can now run codegen against this
   schema.
 - 2026-09-26: Merged into `main` in `ad5bd3e` (commit `74da6c5`).
+- 2026-12-28: The `work` row of the table above is out of date: Work no longer asks
+  for Wi-Fi, only for "Good for working on laptop". See
+  `.scratch/collections/issues/02-work-shortlist-without-wifi.md`.
