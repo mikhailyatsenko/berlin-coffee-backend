@@ -49,7 +49,8 @@ export type OrtsteilId = Ortsteil["id"];
 /** The Ortsteil the point is in, null outside the seven. */
 export function ortsteilAt(point: Position): Ortsteil | null {
   return (
-    ORTSTEILE.find(({ id }) => isInside(ORTSTEIL_BOUNDARIES[id], point)) ?? null
+    ORTSTEILE.find(({ id }) => isInsideArea(ORTSTEIL_BOUNDARIES[id], point)) ??
+    null
   );
 }
 
@@ -58,10 +59,11 @@ export function ortsteilAt(point: Position): Ortsteil | null {
  * rings an odd number of times. Counting all rings together takes care of
  * holes and of several parts.
  *
- * A point on a border shared by two areas is inside exactly one of them: both
- * get the same answer from the same edge, see `crosses`.
+ * Areas that share a border never both hold a point on it: both get the same
+ * answer from the same edge, see `crosses`. One of them does hold it, except at
+ * a corner where a third area meets them, which may be the one that does.
  */
-export function isInside(area: MultiPolygon, point: Position): boolean {
+export function isInsideArea(area: MultiPolygon, point: Position): boolean {
   let inside = false;
   for (const ring of area.flat()) {
     for (let i = 1; i < ring.length; i++) {

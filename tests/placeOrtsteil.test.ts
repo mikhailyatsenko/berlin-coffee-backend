@@ -1,7 +1,8 @@
 /**
  * The Ortsteil a Place stands in, worked out from its coordinates. Queries run
  * through a real ApolloServer against a throwaway mongod; areas with holes or
- * several parts, which none of the seven has today, are tested on the module.
+ * several parts, which none of the seven has today, and shared borders are also
+ * tested on the module.
  *
  * Which Ortsteil each point is in was read from the official map, the source
  * named in src/geography/ortsteilBoundaries.ts.
@@ -11,6 +12,7 @@
 import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { ApolloServer } from "@apollo/server";
+import type { Position } from "../src/geography/ortsteile.js";
 import type { Context } from "../src/graphql/context.js";
 import { setTestEnv, useThrowawayMongod } from "./support/mongod.js";
 
@@ -20,13 +22,14 @@ const { default: Place } = await import("../src/models/Place.js");
 const { typeDefs, resolvers } = await import("../src/graphql/index.js");
 const { formatError } = await import("../src/graphql/formatError.js");
 const { cache } = await import("../src/utils/cache.js");
-const { isInside } = await import("../src/geography/ortsteile.js");
+const { isInsideArea } = await import("../src/geography/ortsteile.js");
+const { ORTSTEIL_BOUNDARIES } = await import(
+  "../src/geography/ortsteilBoundaries.js"
+);
 
 useThrowawayMongod();
 
 const server = new ApolloServer({ typeDefs, resolvers, formatError });
-
-type Point = [longitude: number, latitude: number];
 
 beforeEach(async () => {
   await Place.deleteMany({});
@@ -47,7 +50,7 @@ async function run(query: string, variables: Record<string, unknown> = {}) {
   return data;
 }
 
-async function seedPlace(coordinates: Point) {
+async function seedPlace(coordinates: Position) {
   const { insertedId } = await Place.collection.insertOne({
     type: "Feature",
     geometry: { type: "Point", coordinates },
@@ -59,7 +62,7 @@ async function seedPlace(coordinates: Point) {
   return placeId;
 }
 
-async function ortsteilOf(coordinates: Point) {
+async function ortsteilOf(coordinates: Position) {
   const data = await run(
     `query ($placeId: ID!) {
       place(placeId: $placeId) {
@@ -71,7 +74,7 @@ async function ortsteilOf(coordinates: Point) {
   return data.place.properties.ortsteil;
 }
 
-const wellInside: [string, Point, object][] = [
+const wellInside: [string, Position, object][] = [
   [
     "Alexanderplatz",
     [13.4132, 52.5219],
@@ -141,7 +144,7 @@ for (const [where, point] of [
     [13.3592, 52.5466],
   ],
   ["Potsdam, outside Berlin", [13.0586, 52.4009]],
-] as [string, Point][]) {
+] as [string, Position][]) {
   test(`${where}: no Ortsteil`, async () => {
     assert.equal(await ortsteilOf(point), null);
   });
@@ -166,7 +169,7 @@ for (const [oneSide, onePoint, otherSide, otherPoint] of [
   // Wedding and Weißensee are outside the seven.
   ["mitte", [13.370238, 52.536731], null, [13.370202, 52.536759]],
   ["prenzlauer-berg", [13.452222, 52.545095], null, [13.452254, 52.545125]],
-] as [string, Point, string | null, Point][]) {
+] as [string, Position, string | null, Position][]) {
   test(`just inside ${oneSide} and just outside, in ${otherSide ?? "none of the seven"}`, async () => {
     assert.equal((await ortsteilOf(onePoint)).id, oneSide);
     assert.equal((await ortsteilOf(otherPoint))?.id ?? null, otherSide);
@@ -195,11 +198,14 @@ for (const [point, neighbours] of [
     [13.33791235, 52.50161866],
     ["charlottenburg", "schoeneberg"],
   ],
-] as [Point, string[]][]) {
-  test(`a point shared by ${neighbours.join(" and ")} is in one of them, always the same`, async () => {
-    const first = await ortsteilOf(point);
-    assert.ok(neighbours.includes(first?.id), `got ${first?.id}`);
-    assert.deepEqual(await ortsteilOf(point), first);
+] as [Position, string[]][]) {
+  test(`${point}, shared by ${neighbours.join(" and ")}, is in exactly one of the seven`, async () => {
+    const holders = Object.entries(ORTSTEIL_BOUNDARIES)
+      .filter(([, area]) => isInsideArea(area, point))
+      .map(([id]) => id);
+    assert.equal(holders.length, 1, `in ${holders}`);
+    assert.ok(neighbours.includes(holders[0]), `in ${holders}`);
+    assert.equal((await ortsteilOf(point)).id, holders[0]);
   });
 }
 
@@ -213,7 +219,7 @@ test("lists leave the Ortsteil null", async () => {
   assert.deepEqual(data, { places: list, filteredPlaces: list });
 });
 
-const square = (from: number, to: number): Point[] => [
+const square = (from: number, to: number): Position[] => [
   [from, from],
   [to, from],
   [to, to],
@@ -223,14 +229,14 @@ const square = (from: number, to: number): Point[] => [
 
 test("an area with a hole and a second part", () => {
   const area = [[square(0, 10), square(4, 6)], [square(20, 30)]];
-  assert.equal(isInside(area, [2, 2]), true);
-  assert.equal(isInside(area, [5, 5]), false, "in the hole");
-  assert.equal(isInside(area, [25, 25]), true, "in the second part");
-  assert.equal(isInside(area, [15, 15]), false, "between the parts");
+  assert.equal(isInsideArea(area, [2, 2]), true);
+  assert.equal(isInsideArea(area, [5, 5]), false, "in the hole");
+  assert.equal(isInsideArea(area, [25, 25]), true, "in the second part");
+  assert.equal(isInsideArea(area, [15, 15]), false, "between the parts");
 });
 
 test("every point of a shared border is on one side only, whichever way each area runs", () => {
-  const left: Point[] = [
+  const left: Position[] = [
     [0, 0],
     [1, 0],
     [2.7, 3.1],
@@ -238,7 +244,7 @@ test("every point of a shared border is on one side only, whichever way each are
     [0, 7],
     [0, 0],
   ];
-  const right: Point[] = [
+  const right: Position[] = [
     [1, 0],
     [9, 0],
     [9, 7],
@@ -248,11 +254,11 @@ test("every point of a shared border is on one side only, whichever way each are
   ];
   for (let step = 0; step < 100; step++) {
     const t = step / 100;
-    const point: Point = [1 + 1.7 * t, 3.1 * t];
+    const point: Position = [1 + 1.7 * t, 3.1 * t];
     for (const other of [right, [...right].reverse()]) {
       assert.notEqual(
-        isInside([[left]], point),
-        isInside([[other]], point),
+        isInsideArea([[left]], point),
+        isInsideArea([[other]], point),
         `at ${point}`,
       );
     }
