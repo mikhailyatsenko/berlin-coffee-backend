@@ -51,6 +51,13 @@ type Geometry {
   coordinates: [Float!]!
 }
 
+"Whether a Place is open for business, as Google reports it."
+enum BusinessStatus {
+  OPERATIONAL
+  CLOSED_TEMPORARILY
+  CLOSED_PERMANENTLY
+}
+
 type PlaceProperties {
   id: ID!
   name: String!
@@ -79,6 +86,8 @@ type PlaceProperties {
   openingHours: [OpeningHour!]
   phone: String
   website: String
+  "OPERATIONAL when no status is stored. Filled by place only, null elsewhere: lists leave closed Places out."
+  businessStatus: BusinessStatus
 }
 
 type PlaceReviews {

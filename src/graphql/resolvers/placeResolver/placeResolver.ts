@@ -1,3 +1,4 @@
+import { businessStatusOf } from "../../../models/Place.js";
 import { badInput, notFound } from "../../errors.js";
 import type { Place, QueryResolvers } from "../../generated/types.js";
 import { resolveActorRef } from "../../../utils/reviewActor.js";
@@ -67,6 +68,7 @@ export const placeResolver: QueryResolvers["place"] = async (
       openingHours: place.properties.openingHours || [],
       phone: place.properties.phone || null,
       website: place.properties.website || null,
+      businessStatus: businessStatusOf(place.properties.businessStatus),
       shortlistIds: [],
     },
   };

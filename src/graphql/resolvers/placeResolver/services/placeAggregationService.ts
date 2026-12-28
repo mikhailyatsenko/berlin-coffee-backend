@@ -22,6 +22,7 @@ export interface PlaceWithStats extends PlaceStats {
     openingHours?: { day: string; hours: string }[];
     phone?: string | null;
     website?: string | null;
+    businessStatus?: string | null;
   };
   characteristicCounts: {
     deliciousFilterCoffee: { pressed: boolean; count: number };

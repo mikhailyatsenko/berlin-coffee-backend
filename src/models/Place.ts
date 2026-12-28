@@ -42,6 +42,13 @@ export const VISIBLE_PLACE_MATCH = {
   "properties.businessStatus": { $nin: ["CLOSED_TEMPORARILY", "CLOSED_PERMANENTLY"] },
 };
 
+/** A stored status as one of ours: a missing or unknown one is operational, as in VISIBLE_PLACE_MATCH. */
+export function businessStatusOf(stored: string | null | undefined): BusinessStatus {
+  return stored === "CLOSED_TEMPORARILY" || stored === "CLOSED_PERMANENTLY"
+    ? stored
+    : "OPERATIONAL";
+}
+
 
 const OpeningHourSchema = new mongoose.Schema(
   {
