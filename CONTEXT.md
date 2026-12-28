@@ -16,6 +16,10 @@ _Avoid_: District, area, Kiez, Ortsteil
 A factual feature of a Place imported from Google, such as dine-in or wheelchair access. Data, not opinion. Stored as `additionalInfo` on a Place.
 _Avoid_: Tag, additional info
 
+**Feature**:
+One choice offered in Filters, e.g. Kid-friendly. Stands for one or more Amenities: a Place has the Feature when it has any of them. Chosen by us, unlike Amenities, and many Amenities belong to no Feature.
+_Avoid_: Tag, Amenity (for the choice itself), Characteristic (that is people's opinion)
+
 **Favorite**:
 A Place a person has saved to come back to. Guests and Users have Favorites alike. Saving a Favorite is not a Visit.
 _Avoid_: Bookmark, saved place, like
