@@ -42,7 +42,10 @@ async function run(query: string, variables: Record<string, unknown> = {}) {
 }
 
 /** Seeds a Place; without `businessStatus` the document has no such field. */
-async function seedPlace(businessStatus?: string) {
+async function seedPlace(
+  businessStatus?: string,
+  properties: Record<string, unknown> = {},
+) {
   const { insertedId } = await Place.collection.insertOne({
     type: "Feature",
     geometry: { type: "Point", coordinates: [13.4, 52.5] },
@@ -51,6 +54,7 @@ async function seedPlace(businessStatus?: string) {
       address: "Somewhere 1, Berlin",
       neighborhood: "Mitte",
       ...(businessStatus === undefined ? {} : { businessStatus }),
+      ...properties,
     },
   });
   const placeId = insertedId.toString();
@@ -112,16 +116,31 @@ test("a closed Place keeps its Reviews", async () => {
 });
 
 test("lists leave the status null", async () => {
-  await seedPlace("OPERATIONAL");
+  const placeId = await seedPlace("OPERATIONAL", {
+    additionalInfo: { Pets: [{ "Dogs allowed": true }] },
+  });
+  // Rated 4.0 or more, so that it makes a Shortlist too.
+  await Interaction.create({ placeId, guestId: "guest-1", rating: 5 });
 
   const { data, errors } = await run(`{
     places { places { properties { businessStatus } } }
     filteredPlaces { places { properties { businessStatus } } }
+    neighborhoodShortlists(neighborhood: "Mitte") {
+      id
+      places { properties { businessStatus } }
+    }
   }`);
 
   assert.equal(errors, undefined);
   const list = { places: [{ properties: { businessStatus: null } }] };
-  assert.deepEqual(data, { places: list, filteredPlaces: list });
+  assert.deepEqual(data.places, list);
+  assert.deepEqual(data.filteredPlaces, list);
+  assert.deepEqual(
+    data.neighborhoodShortlists.find(
+      ({ id }: { id: string }) => id === "dogFriendly",
+    ),
+    { id: "dogFriendly", ...list },
+  );
 });
 
 test("place with an unknown id: NOT_FOUND", async () => {

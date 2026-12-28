@@ -36,17 +36,20 @@ export interface IPlace extends Document {
 
 export type BusinessStatus = "OPERATIONAL" | "CLOSED_TEMPORARILY" | "CLOSED_PERMANENTLY";
 
+const CLOSED_STATUSES = ["CLOSED_TEMPORARILY", "CLOSED_PERMANENTLY"] as const;
+
+export const isClosed = (status: unknown): status is (typeof CLOSED_STATUSES)[number] =>
+  CLOSED_STATUSES.some((closed) => closed === status);
+
 // Places Google reports as closed stay in the database (reviews, favorites and
 // direct links keep working) but are left out of every listing.
 export const VISIBLE_PLACE_MATCH = {
-  "properties.businessStatus": { $nin: ["CLOSED_TEMPORARILY", "CLOSED_PERMANENTLY"] },
+  "properties.businessStatus": { $nin: CLOSED_STATUSES },
 };
 
 /** A stored status as one of ours: a missing or unknown one is operational, as in VISIBLE_PLACE_MATCH. */
 export function businessStatusOf(stored: string | null | undefined): BusinessStatus {
-  return stored === "CLOSED_TEMPORARILY" || stored === "CLOSED_PERMANENTLY"
-    ? stored
-    : "OPERATIONAL";
+  return isClosed(stored) ? stored : "OPERATIONAL";
 }
 
 

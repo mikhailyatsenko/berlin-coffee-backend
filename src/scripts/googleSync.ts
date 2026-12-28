@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { hostname } from "node:os";
 import path from "node:path";
 import { config } from "../config/config.js";
-import Place, { BusinessStatus, IOpeningHour } from "../models/Place.js";
+import Place, { BusinessStatus, IOpeningHour, isClosed } from "../models/Place.js";
 import SyncBudgetMonth from "../models/SyncBudgetMonth.js";
 import SyncRun, { SyncRunOutcome } from "../models/SyncRun.js";
 
@@ -330,8 +330,6 @@ const runPool = async <T>(items: T[], worker: (item: T) => Promise<void>) => {
   await Promise.all(lanes);
   if (failure) throw failure.error;
 };
-
-const isClosed = (status: unknown) => status === "CLOSED_TEMPORARILY" || status === "CLOSED_PERMANENTLY";
 
 type StoredPlace = {
   businessStatus?: BusinessStatus;
