@@ -12,6 +12,16 @@ type Query {
   "Every Feature, by group, in display order."
   featureGroups: [FeatureGroup!]!
   neighborhoodShortlists(neighborhood: String!): [Shortlist!]!
+  """
+  How many Places each Collection has: every Ortsteil with every theme, those
+  without Places too. May be a few minutes old.
+  """
+  collections: [CollectionSummary!]!
+  """
+  One Collection by its Ortsteil's id and its theme, a ShortlistId. An unknown
+  one of either is a BAD_USER_INPUT error.
+  """
+  collection(ortsteil: ID!, theme: ID!): Collection!
   favoritePlaces: [FavoritePlace!]!
   placeReviews(placeId: ID!): PlaceReviews!
   userReviewActivity: [UserReviewActivity!]!

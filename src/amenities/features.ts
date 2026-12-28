@@ -203,7 +203,7 @@ export function findFeature(id: string): Feature | undefined {
  * `{ [Amenity]: boolean }`. The database does not enforce the shape, so nulls
  * are possible.
  */
-type StoredAmenities = Record<
+export type StoredAmenities = Record<
   string,
   (Record<string, boolean> | null)[] | null
 >;

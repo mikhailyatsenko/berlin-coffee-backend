@@ -94,6 +94,22 @@ export type ClaimGuestReviewsResponse = {
   conflictedCount: Scalars['Int']['output'];
 };
 
+/** Every visible Place in one Ortsteil that suits a theme and has an Average rating of at least 4.0. */
+export type Collection = {
+  __typename?: 'Collection';
+  /** All of them, by Average rating, then Rating count, then name; with openingHours and features. */
+  places: Array<Place>;
+  total: Scalars['Int']['output'];
+};
+
+export type CollectionSummary = {
+  __typename?: 'CollectionSummary';
+  ortsteil: Ortsteil;
+  theme: ShortlistId;
+  /** As many as collection returns for them. */
+  total: Scalars['Int']['output'];
+};
+
 export type ContactForm = {
   __typename?: 'ContactForm';
   email: Scalars['String']['output'];
@@ -466,7 +482,7 @@ export type PlaceProperties = {
   characteristicCounts?: Maybe<CharacteristicCounts>;
   description: Scalars['String']['output'];
   favoriteCount: Scalars['Int']['output'];
-  /** The Place's Features, in catalogue order. Filled by place only, null elsewhere. */
+  /** The Place's Features, in catalogue order. Filled by place and collection only, null elsewhere. */
   features?: Maybe<Array<Feature>>;
   googleId?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
@@ -476,16 +492,17 @@ export type PlaceProperties = {
   isFavorite: Scalars['Boolean']['output'];
   name: Scalars['String']['output'];
   neighborhood?: Maybe<Scalars['String']['output']>;
+  /** Weekly. Filled by place and collection only, null elsewhere. */
   openingHours?: Maybe<Array<OpeningHour>>;
   /** The Ortsteil the Place's coordinates are in, null outside the seven. Filled by place only, null elsewhere. */
   ortsteil?: Maybe<Ortsteil>;
-  /** The Characteristics the caller marked in their own Review. Filled by filteredPlaces and neighborhoodShortlists only, null elsewhere. */
+  /** The Characteristics the caller marked in their own Review. Filled by filteredPlaces, neighborhoodShortlists and collection only, null elsewhere. */
   ownCharacteristics?: Maybe<Array<Characteristic>>;
-  /** The caller's own Rating (User or Guest). Filled by filteredPlaces and neighborhoodShortlists only, null elsewhere. */
+  /** The caller's own Rating (User or Guest). Filled by filteredPlaces, neighborhoodShortlists and collection only, null elsewhere. */
   ownRating?: Maybe<Scalars['Int']['output']>;
   phone?: Maybe<Scalars['String']['output']>;
   ratingCount: Scalars['Int']['output'];
-  /** The Shortlists whose Amenities the Place has, in Shortlist order; the Shortlists' Average rating threshold does not apply. Filled by filteredPlaces and neighborhoodShortlists only, empty elsewhere. */
+  /** The Shortlists whose Amenities the Place has, in Shortlist order; the Shortlists' Average rating threshold does not apply. Filled by filteredPlaces, neighborhoodShortlists and collection only, empty elsewhere. */
   shortlistIds: Array<ShortlistId>;
   website?: Maybe<Scalars['String']['output']>;
 };
@@ -592,6 +609,16 @@ export type Query = {
   __typename?: 'Query';
   availableAdditionalInfoTags: AdditionalInfoTagsResponse;
   availableNeighborhoods: AvailableNeighborhoodsResponse;
+  /**
+   * One Collection by its Ortsteil's id and its theme, a ShortlistId. An unknown
+   * one of either is a BAD_USER_INPUT error.
+   */
+  collection: Collection;
+  /**
+   * How many Places each Collection has: every Ortsteil with every theme, those
+   * without Places too. May be a few minutes old.
+   */
+  collections: Array<CollectionSummary>;
   currentUser?: Maybe<User>;
   favoritePlaces: Array<FavoritePlace>;
   /** Every Feature, by group, in display order. */
@@ -612,6 +639,12 @@ export type Query = {
   placeSuggestionForReview: PlaceSuggestionForReview;
   places: PlacesResponse;
   userReviewActivity: Array<UserReviewActivity>;
+};
+
+
+export type QueryCollectionArgs = {
+  ortsteil: Scalars['ID']['input'];
+  theme: Scalars['ID']['input'];
 };
 
 
@@ -838,6 +871,8 @@ export type ResolversTypes = {
   CharacteristicCounts: ResolverTypeWrapper<CharacteristicCounts>;
   CharacteristicData: ResolverTypeWrapper<CharacteristicData>;
   ClaimGuestReviewsResponse: ResolverTypeWrapper<ClaimGuestReviewsResponse>;
+  Collection: ResolverTypeWrapper<Collection>;
+  CollectionSummary: ResolverTypeWrapper<CollectionSummary>;
   ContactForm: ResolverTypeWrapper<ContactForm>;
   ContactFormResponse: ResolverTypeWrapper<ContactFormResponse>;
   CoordinatesInput: CoordinatesInput;
@@ -894,6 +929,8 @@ export type ResolversParentTypes = {
   CharacteristicCounts: CharacteristicCounts;
   CharacteristicData: CharacteristicData;
   ClaimGuestReviewsResponse: ClaimGuestReviewsResponse;
+  Collection: Collection;
+  CollectionSummary: CollectionSummary;
   ContactForm: ContactForm;
   ContactFormResponse: ContactFormResponse;
   CoordinatesInput: CoordinatesInput;
@@ -989,6 +1026,19 @@ export type CharacteristicDataResolvers<ContextType = Context, ParentType extend
 export type ClaimGuestReviewsResponseResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ClaimGuestReviewsResponse'] = ResolversParentTypes['ClaimGuestReviewsResponse']> = {
   claimedCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   conflictedCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
+export type CollectionResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Collection'] = ResolversParentTypes['Collection']> = {
+  places?: Resolver<Array<ResolversTypes['Place']>, ParentType, ContextType>;
+  total?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
+export type CollectionSummaryResolvers<ContextType = Context, ParentType extends ResolversParentTypes['CollectionSummary'] = ResolversParentTypes['CollectionSummary']> = {
+  ortsteil?: Resolver<ResolversTypes['Ortsteil'], ParentType, ContextType>;
+  theme?: Resolver<ResolversTypes['ShortlistId'], ParentType, ContextType>;
+  total?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 };
 
@@ -1189,6 +1239,8 @@ export type PlacesResponseResolvers<ContextType = Context, ParentType extends Re
 export type QueryResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Query'] = ResolversParentTypes['Query']> = {
   availableAdditionalInfoTags?: Resolver<ResolversTypes['AdditionalInfoTagsResponse'], ParentType, ContextType>;
   availableNeighborhoods?: Resolver<ResolversTypes['AvailableNeighborhoodsResponse'], ParentType, ContextType>;
+  collection?: Resolver<ResolversTypes['Collection'], ParentType, ContextType, RequireFields<QueryCollectionArgs, 'ortsteil' | 'theme'>>;
+  collections?: Resolver<Array<ResolversTypes['CollectionSummary']>, ParentType, ContextType>;
   currentUser?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
   favoritePlaces?: Resolver<Array<ResolversTypes['FavoritePlace']>, ParentType, ContextType>;
   featureGroups?: Resolver<Array<ResolversTypes['FeatureGroup']>, ParentType, ContextType>;
@@ -1299,6 +1351,8 @@ export type Resolvers<ContextType = Context> = {
   CharacteristicCounts?: CharacteristicCountsResolvers<ContextType>;
   CharacteristicData?: CharacteristicDataResolvers<ContextType>;
   ClaimGuestReviewsResponse?: ClaimGuestReviewsResponseResolvers<ContextType>;
+  Collection?: CollectionResolvers<ContextType>;
+  CollectionSummary?: CollectionSummaryResolvers<ContextType>;
   ContactForm?: ContactFormResolvers<ContextType>;
   ContactFormResponse?: ContactFormResponseResolvers<ContextType>;
   DeleteReviewResult?: DeleteReviewResultResolvers<ContextType>;

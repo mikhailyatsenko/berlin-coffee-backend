@@ -1,10 +1,10 @@
 import type { Characteristic, ShortlistId } from "../../../generated/types.js";
-import Place, { VISIBLE_PLACE_MATCH } from "../../../../models/Place.js";
+import Place, { VISIBLE_PLACE_MATCH, type IOpeningHour } from "../../../../models/Place.js";
 import mongoose from "mongoose";
 import { placeStatsStages, type PlaceStats } from "../../../../utils/placeStats.js";
 import { ActorRef, ownInteractionCond } from "../../../../utils/reviewActor.js";
 import { amenitySpellings } from "../../../../amenities/synonyms.js";
-import { findFeature } from "../../../../amenities/features.js";
+import { findFeature, type StoredAmenities } from "../../../../amenities/features.js";
 import { SHORTLISTS } from "../../../../amenities/shortlists.js";
 
 export interface PlaceWithStats extends PlaceStats {
@@ -23,6 +23,10 @@ export interface PlaceWithStats extends PlaceStats {
         instagram: string;
         googleId?: string | null;
         neighborhood?: string;
+        /** Only with `withDetails`. */
+        additionalInfo?: StoredAmenities | null;
+        /** Only with `withDetails`. */
+        openingHours?: IOpeningHour[] | null;
     };
     favoriteCount: number;
     isFavorite: boolean;
@@ -124,6 +128,10 @@ export interface FilteredPlacesOptions {
     sortByRating?: boolean;
     /** Caps the returned places; `total` still counts every match. */
     limit?: number;
+    /** Only these Places; an empty list matches none. */
+    placeIds?: readonly mongoose.Types.ObjectId[];
+    /** Keeps the Amenities and opening hours, which lists leave out to stay small. */
+    withDetails?: boolean;
 }
 
 export async function getFilteredPlacesWithStats(
@@ -131,10 +139,14 @@ export async function getFilteredPlacesWithStats(
     neighborhood?: string[],
     minRating?: number,
     additionalInfo?: string[],
-    { featureIds, sortByRating, limit }: FilteredPlacesOptions = {},
+    { featureIds, sortByRating, limit, placeIds, withDetails }: FilteredPlacesOptions = {},
 ): Promise<{ places: PlaceWithStats[]; total: number }> {
     // Строим pipeline для агрегации
     const pipeline: mongoose.PipelineStage[] = [{ $match: VISIBLE_PLACE_MATCH }];
+
+    if (placeIds) {
+        pipeline.push({ $match: { _id: { $in: [...placeIds] } } });
+    }
 
     // Фильтр по району (если указан) - применяем в начале
     if (neighborhood && neighborhood.length > 0) {
@@ -268,8 +280,10 @@ export async function getFilteredPlacesWithStats(
             interactions: 0,
             userInteractions: 0,
             unroundedAverageRating: 0,
-            "properties.additionalInfo": 0,
-            "properties.openingHours": 0,
+            ...(!withDetails && {
+                "properties.additionalInfo": 0,
+                "properties.openingHours": 0,
+            }),
             "properties.phone": 0,
             "properties.website": 0,
         },

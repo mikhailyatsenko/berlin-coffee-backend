@@ -10,6 +10,9 @@
  * catalogue (see features.ts), for the link to the map: they do not pick the
  * Places, but must find the same ones as the Amenities do. To add a Shortlist
  * (Kids, Vegan), add a row and the id to the ShortlistId enum in the schema.
+ *
+ * Each row is also a theme of the Collections: the same condition by Ortsteil
+ * instead of Neighborhood, so a new row adds a Collection in every Ortsteil.
  */
 export const SHORTLISTS = [
   {
@@ -38,5 +41,5 @@ export const SHORTLISTS = [
 /** Places on a Shortlist's `places`; `total` counts them all. */
 export const SHORTLIST_PLACES_LIMIT = 5;
 
-/** A Place needs at least this Average rating to make a Shortlist. */
+/** A Place needs at least this Average rating to make a Shortlist or a Collection. */
 export const SHORTLIST_MIN_RATING = 4;

@@ -16,6 +16,10 @@ _Avoid_: District, area, Kiez, Ortsteil
 The officially bounded part of Berlin a Place stands in, e.g. Kreuzberg. Worked out from the Place's coordinates, never stored. Smaller than a Neighborhood: Friedrichshain-Kreuzberg holds two. Mitte is the name of both an Ortsteil and a Neighborhood, so say which one is meant. We hold boundaries for seven; a Place elsewhere has none here.
 _Avoid_: Kiez, locality, Neighborhood (the larger area), district
 
+**Collection**:
+Every Place in one Ortsteil that suits one theme and has an Average rating of at least 4.0, e.g. Dog friendly in Kreuzberg. The themes are those of the Shortlists. Built from Features, not opinion. There are 28; which of them have a page is the frontend's rule.
+_Avoid_: Shortlist (up to five Places in a Neighborhood), guide, category
+
 **Amenity**:
 A factual feature of a Place imported from Google, such as dine-in or wheelchair access. Data, not opinion. Stored as `additionalInfo` on a Place.
 _Avoid_: Tag, additional info
@@ -124,6 +128,7 @@ The database and code predate the glossary in places. Use the glossary term in p
 | Amenity                 | `properties.additionalInfo`                                             |
 | Feature                 | `FEATURE_GROUPS` in `src/amenities/features.ts`, with the Amenities left out on purpose in `HIDDEN_AMENITIES`; a Place's `type: "Feature"` is GeoJSON, unrelated |
 | Ortsteil                | `ORTSTEILE` and `ortsteilAt` in `src/geography/ortsteile.ts`, with the official boundaries in `ortsteilBoundaries.ts` beside it |
+| Collection              | `collections` (the counts) and `collection` (one list) in `src/graphql/resolvers/collectionsResolver/`; the themes are `SHORTLISTS` in `src/amenities/shortlists.ts` |
 | Photo                   | `reviewImages` (a count on the Interaction; the client renders `image_1..image_N` from it, so it only grows after the file is stored) |
 | Guest identity          | `GuestIdentity` model                                                   |
 | Place suggestion        | `PlaceSuggestion` model (`src/models/PlaceSuggestion.ts`); its status is `pending`, `published` or `rejected`; its photos are Place photos, never Photos |

@@ -29,6 +29,20 @@ type Shortlist {
   total: Int!
 }
 
+"Every visible Place in one Ortsteil that suits a theme and has an Average rating of at least 4.0."
+type Collection {
+  "All of them, by Average rating, then Rating count, then name; with openingHours and features."
+  places: [Place!]!
+  total: Int!
+}
+
+type CollectionSummary {
+  ortsteil: Ortsteil!
+  theme: ShortlistId!
+  "As many as collection returns for them."
+  total: Int!
+}
+
 type FavoritePlace {
   id: ID!
   name: String!
@@ -79,19 +93,20 @@ type PlaceProperties {
   ratingCount: Int!
   favoriteCount: Int!
   isFavorite: Boolean!
-  "The caller's own Rating (User or Guest). Filled by filteredPlaces and neighborhoodShortlists only, null elsewhere."
+  "The caller's own Rating (User or Guest). Filled by filteredPlaces, neighborhoodShortlists and collection only, null elsewhere."
   ownRating: Int
-  "The Characteristics the caller marked in their own Review. Filled by filteredPlaces and neighborhoodShortlists only, null elsewhere."
+  "The Characteristics the caller marked in their own Review. Filled by filteredPlaces, neighborhoodShortlists and collection only, null elsewhere."
   ownCharacteristics: [Characteristic!]
-  "The Shortlists whose Amenities the Place has, in Shortlist order; the Shortlists' Average rating threshold does not apply. Filled by filteredPlaces and neighborhoodShortlists only, empty elsewhere."
+  "The Shortlists whose Amenities the Place has, in Shortlist order; the Shortlists' Average rating threshold does not apply. Filled by filteredPlaces, neighborhoodShortlists and collection only, empty elsewhere."
   shortlistIds: [ShortlistId!]!
   "How many Reviews marked each Characteristic. Filled by place only, null elsewhere."
   characteristicCounts: CharacteristicCounts
-  "The Place's Features, in catalogue order. Filled by place only, null elsewhere."
+  "The Place's Features, in catalogue order. Filled by place and collection only, null elsewhere."
   features: [Feature!]
   additionalInfo: JSON
   googleId: String
   neighborhood: String
+  "Weekly. Filled by place and collection only, null elsewhere."
   openingHours: [OpeningHour!]
   phone: String
   website: String
