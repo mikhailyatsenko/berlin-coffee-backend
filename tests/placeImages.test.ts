@@ -56,8 +56,12 @@ const hasPhotos =
     ...names.map((name) => ({ type: "file", filePath: `/${path}/${name}` })),
   ];
 const isEmpty = async () => [];
-/** The SDK rejects with the response body, not an Error. */
-const refusal = { message: "Rate limit exceeded" };
+/** The SDK rejects with the response body, not an Error, and hides the status. */
+const refusal = Object.defineProperty(
+  { message: "Rate limit exceeded" },
+  "$ResponseMetadata",
+  { value: { statusCode: 429 }, enumerable: false },
+);
 const fails = () => Promise.reject(refusal);
 
 beforeEach(() => {
@@ -122,9 +126,9 @@ test("during an outage ImageKit isn't asked on every visit, and the failure is l
   assert.equal(asked, 1);
 
   assert.equal(logged.mock.callCount(), 1);
-  const [message, cause] = logged.mock.calls[0].arguments;
-  assert.ok(message.includes(placeId), message);
-  assert.equal(cause, refusal);
+  const error: Error = logged.mock.calls[0].arguments[1];
+  assert.match(error.message, new RegExp(`${placeId}.*429`));
+  assert.equal(error.cause, refusal);
 });
 
 test("a failed lookup gives the last known photos, however long ImageKit fails", async () => {
@@ -142,6 +146,18 @@ test("a failed lookup gives the last known photos, however long ImageKit fails",
   answer = hasPhotos("main.jpg", "2.jpg");
   pass(MINUTE);
   assert.deepEqual(await photosOf(placeId), ["main.jpg", "2.jpg"]);
+});
+
+test("an empty list in between doesn't make a failed lookup forget the photos", async () => {
+  const placeId = await seedPlace();
+  answer = hasPhotos("main.jpg");
+  await photosOf(placeId);
+  answer = isEmpty;
+  pass(31 * MINUTE);
+  assert.deepEqual(await photosOf(placeId), []);
+  answer = fails;
+  pass(5 * MINUTE);
+  assert.deepEqual(await photosOf(placeId), ["main.jpg"]);
 });
 
 test("a list with photos is kept for 30 minutes", async () => {

@@ -105,13 +105,21 @@ const PLACE_IMAGES_TIMEOUT_MS = 10_000;
 export async function getPlaceImages(placeId: string): Promise<string[]> {
   await awaitRateLimit();
 
-  const result = await withTimeout(
-    imagekit.listFiles({ path: placePhotoFolder(placeId) }),
-    PLACE_IMAGES_TIMEOUT_MS,
-    "ImageKit listing of a Place's photos",
-  );
-
-  return result.filter(isFile).map((file) => file.filePath);
+  try {
+    const result = await withTimeout(
+      imagekit.listFiles({ path: placePhotoFolder(placeId) }),
+      PLACE_IMAGES_TIMEOUT_MS,
+      "ImageKit listing of a Place's photos",
+    );
+    return result.filter(isFile).map((file) => file.filePath);
+  } catch (error) {
+    // The status is named here because printing the cause doesn't show it.
+    const status = imageKitStatus(error);
+    throw new Error(
+      `Failed to list photos of place ${placeId} in ImageKit${status ? ` (HTTP ${status})` : ""}`,
+      { cause: error },
+    );
+  }
 }
 
 /** One Review's Photo folder, holding `image_1.jpg`, `image_2.jpg`, ... */
@@ -316,16 +324,14 @@ export async function deleteImageKitFile(filePath: string): Promise<void> {
 }
 
 /**
- * The SDK rejects with the response body, not an Error; the HTTP status sits
- * on a non-enumerable `$ResponseMetadata`.
+ * The HTTP status ImageKit refused a request with, if it answered at all. The
+ * SDK rejects with the response body, not an Error; the status sits on a
+ * non-enumerable `$ResponseMetadata`.
  */
-function isImageKitNotFound(error: unknown): boolean {
+function imageKitStatus(error: unknown): number | undefined {
   return (
-    typeof error === "object" &&
-    error !== null &&
-    (error as { $ResponseMetadata?: { statusCode?: number } })
-      .$ResponseMetadata?.statusCode === 404
-  );
+    error as { $ResponseMetadata?: { statusCode?: number } } | null | undefined
+  )?.$ResponseMetadata?.statusCode;
 }
 
 /**
@@ -339,7 +345,7 @@ export async function deleteImageKitFolder(folderPath: string): Promise<void> {
   try {
     await imagekit.deleteFolder(folderPath);
   } catch (error) {
-    if (isImageKitNotFound(error)) return;
+    if (imageKitStatus(error) === 404) return;
     throw new Error(`Failed to delete ImageKit folder ${folderPath}`, {
       cause: error,
     });
