@@ -93,30 +93,25 @@ export function placePhotoFolder(placeId: string): string {
   return `places-main-img/${placeId}`;
 }
 
+/** How long a Place page waits for ImageKit to list the photos. */
+const PLACE_IMAGES_TIMEOUT_MS = 10_000;
+
 /**
- * Gets list of files from places-main-img/[placeId] folder
+ * Lists the files in a Place's photo folder. A failed or unanswered request
+ * throws, so that the caller can tell it from a folder with no photos.
  * @param placeId - Place ID
- * @returns Promise<string[]> - Array of file names
+ * @returns Promise<string[]> - Full file paths, folders skipped
  */
 export async function getPlaceImages(placeId: string): Promise<string[]> {
-  try {
-    await awaitRateLimit();
+  await awaitRateLimit();
 
-    const folderPath = placePhotoFolder(placeId);
+  const result = await withTimeout(
+    imagekit.listFiles({ path: placePhotoFolder(placeId) }),
+    PLACE_IMAGES_TIMEOUT_MS,
+    "ImageKit listing of a Place's photos",
+  );
 
-    const result = await imagekit.listFiles({
-      path: folderPath,
-    });
-
-    // Full paths of the files; folders are skipped
-    const filePath = result.filter(isFile).map((file) => file.filePath);
-
-    return filePath;
-  } catch (error) {
-    console.error(`Error fetching images for place ${placeId}:`, error);
-    // Return empty array in case of error
-    return [];
-  }
+  return result.filter(isFile).map((file) => file.filePath);
 }
 
 /** One Review's Photo folder, holding `image_1.jpg`, `image_2.jpg`, ... */
@@ -126,8 +121,8 @@ export function reviewPhotoFolder(placeId: string, reviewId: string): string {
 
 /**
  * Lists the file names in one Review's Photo folder, e.g. `image_1.jpg`.
- * Unlike getPlaceImages, a failed request throws: the repair script must not
- * mistake an ImageKit error for a folder with no Photos.
+ * A failed request throws: the repair script must not mistake an ImageKit error
+ * for a folder with no Photos.
  * @param placeId - Place the review belongs to
  * @param reviewId - Interaction id of the Review
  * @returns Promise<string[]> - File names, folders skipped

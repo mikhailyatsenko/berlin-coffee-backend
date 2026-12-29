@@ -4,8 +4,7 @@ import { badInput, notFound } from "../../errors.js";
 import type { Place, QueryResolvers } from "../../generated/types.js";
 import { resolveActorRef } from "../../../utils/reviewActor.js";
 import { getPlaceWithStatsById } from "./services/placeAggregationService.js";
-import { getPlaceImages } from "../../../utils/imagekit.js";
-import { cache } from "../../../utils/cache.js";
+import { placeImages } from "./services/placeImagesService.js";
 import { featuresOf } from "../../../amenities/features.js";
 
 export const placeResolver: QueryResolvers["place"] = async (
@@ -28,18 +27,6 @@ export const placeResolver: QueryResolvers["place"] = async (
     throw notFound("Place not found");
   }
 
-  // Create cache key for images only
-  const imagesCacheKey = `images:${placeId}`;
-  
-  // Check cache for images first
-  let images = cache.get<string[]>(imagesCacheKey);
-  if (!images) {
-    // Get list of images from ImageKit
-    images = await getPlaceImages(placeId) || [];
-    // Cache images for 30 minutes (longer than place data)
-    cache.set(imagesCacheKey, images, 30 * 60 * 1000);
-  }
-
   return {
     id: place._id.toString(),
     type: place.type || "Feature",
@@ -53,7 +40,7 @@ export const placeResolver: QueryResolvers["place"] = async (
       description: place.properties.description || "",
       address: place.properties.address || "",
       image: place.properties.image || "",
-      images: images, // array of images for individual place
+      images: await placeImages(placeId), // array of images for individual place
       instagram: place.properties.instagram || "",
       averageRating: place.averageRating,
       ratingCount: place.ratingCount,
