@@ -97,7 +97,7 @@ export type ClaimGuestReviewsResponse = {
 /** Every visible Place in one Ortsteil that suits a theme and has an Average rating of at least 4.0. */
 export type Collection = {
   __typename?: 'Collection';
-  /** All of them, in the order of filteredPlaces; with openingHours and features. */
+  /** All of them, in the order of filteredPlaces; with features. */
   places: Array<Place>;
   total: Scalars['Int']['output'];
 };
@@ -492,7 +492,7 @@ export type PlaceProperties = {
   isFavorite: Scalars['Boolean']['output'];
   name: Scalars['String']['output'];
   neighborhood?: Maybe<Scalars['String']['output']>;
-  /** Weekly. Filled by place and collection only, null elsewhere. */
+  /** Weekly, as stored; empty when the Place has none. */
   openingHours?: Maybe<Array<OpeningHour>>;
   /** The Ortsteil the Place's coordinates are in, null outside the seven. Filled by place only, null elsewhere. */
   ortsteil?: Maybe<Ortsteil>;
@@ -502,7 +502,7 @@ export type PlaceProperties = {
   ownRating?: Maybe<Scalars['Int']['output']>;
   phone?: Maybe<Scalars['String']['output']>;
   ratingCount: Scalars['Int']['output'];
-  /** The Shortlists whose Amenities the Place has, in Shortlist order; the Shortlists' Average rating threshold does not apply. Filled by filteredPlaces, neighborhoodShortlists and collection only, empty elsewhere. */
+  /** The Shortlists whose Amenities the Place has, in Shortlist order; the Shortlists' Average rating threshold does not apply. Filled by every list, places included; always empty in place. */
   shortlistIds: Array<ShortlistId>;
   website?: Maybe<Scalars['String']['output']>;
 };

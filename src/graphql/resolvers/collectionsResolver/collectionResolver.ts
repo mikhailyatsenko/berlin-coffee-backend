@@ -34,7 +34,7 @@ export const collectionResolver: QueryResolvers["collection"] = async (
     [...theme.amenities],
     {
       placeIds: await placeIdsIn(ortsteil.id),
-      withDetails: true,
+      withAmenities: true,
     },
   );
 
@@ -45,7 +45,6 @@ export const collectionResolver: QueryResolvers["collection"] = async (
         ...formatted,
         properties: {
           ...formatted.properties,
-          openingHours: place.properties.openingHours ?? [],
           features: featuresOf(place.properties.additionalInfo),
         },
       };

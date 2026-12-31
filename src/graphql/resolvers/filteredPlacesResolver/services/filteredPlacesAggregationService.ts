@@ -8,9 +8,12 @@ import {
     type PlaceStats,
 } from "../../../../utils/placeStats.js";
 import { ActorRef, ownInteractionCond } from "../../../../utils/reviewActor.js";
-import { amenitySpellings } from "../../../../amenities/synonyms.js";
-import { findFeature, type StoredAmenities } from "../../../../amenities/features.js";
-import { SHORTLISTS } from "../../../../amenities/shortlists.js";
+import {
+    SHORTLIST_IDS_STAGE,
+    hasAllAmenities,
+    hasAllFeatures,
+} from "../../../../amenities/conditions.js";
+import type { StoredAmenities } from "../../../../amenities/features.js";
 
 export interface PlaceWithStats extends PlaceStats {
     _id: mongoose.Types.ObjectId;
@@ -28,9 +31,8 @@ export interface PlaceWithStats extends PlaceStats {
         instagram: string;
         googleId?: string | null;
         neighborhood?: string;
-        /** Only with `withDetails`. */
+        /** Only with `withAmenities`. */
         additionalInfo?: StoredAmenities | null;
-        /** Only with `withDetails`. */
         openingHours?: IOpeningHour[] | null;
     };
     favoriteCount: number;
@@ -44,88 +46,6 @@ export interface PlaceWithStats extends PlaceStats {
     };
 }
 
-/**
- * Динамически ищет Amenity в ЛЮБОЙ категории additionalInfo.
- * Структура additionalInfo:
- * {
- *   "Category 1": [ { "Amenity 1": true }, { "Amenity 2": true } ],
- *   "Category 2": [ { "Amenity 3": true } ],
- *   ...
- * }
- *
- * - конвертируем additionalInfo в массив пар { k, v } через $objectToArray
- * - проходим по всем категориям (v - массив объектов)
- * - внутри каждой категории ищем элемент, где поле с этим написанием === true
- */
-function hasAmenity(spelling: string) {
-    return {
-        $gt: [
-            {
-                $size: {
-                    $ifNull: [
-                        {
-                            $filter: {
-                                input: { $objectToArray: "$properties.additionalInfo" },
-                                as: "category",
-                                cond: {
-                                    $gt: [
-                                        {
-                                            $size: {
-                                                $ifNull: [
-                                                    {
-                                                        $filter: {
-                                                            input: "$$category.v",
-                                                            as: "item",
-                                                            cond: {
-                                                                $eq: [
-                                                                    {
-                                                                        $getField: {
-                                                                            field: spelling,
-                                                                            input: "$$item",
-                                                                        },
-                                                                    },
-                                                                    true,
-                                                                ],
-                                                            },
-                                                        },
-                                                    },
-                                                    [],
-                                                ],
-                                            },
-                                        },
-                                        0,
-                                    ],
-                                },
-                            },
-                        },
-                        [],
-                    ],
-                },
-            },
-            0,
-        ],
-    };
-}
-
-/** True when the Place has every Amenity in `names`, each through any of its spellings. */
-function hasAllAmenities(names: readonly string[]) {
-    return {
-        $and: names.map((name) => ({
-            $or: amenitySpellings(name).map(hasAmenity),
-        })),
-    };
-}
-
-/** True when the Place has every Feature in `ids`; an unknown id is a Feature no Place has. */
-function hasAllFeatures(ids: readonly string[]) {
-    return {
-        $and: [...new Set(ids)].map((id) => {
-            const feature = findFeature(id);
-            return feature ? { $or: feature.amenities.map(hasAmenity) } : false;
-        }),
-    };
-}
-
 export interface FilteredPlacesOptions {
     /** Ids from the Feature catalogue; a Place must have every one. */
     featureIds?: readonly string[];
@@ -133,8 +53,8 @@ export interface FilteredPlacesOptions {
     limit?: number;
     /** Only these Places; an empty list matches none. */
     placeIds?: readonly mongoose.Types.ObjectId[];
-    /** Keeps the Amenities and opening hours, which lists leave out to stay small. */
-    withDetails?: boolean;
+    /** Keeps the Amenities, which lists leave out to stay small. */
+    withAmenities?: boolean;
 }
 
 /** The matching Places in the Best-rated order. */
@@ -143,7 +63,7 @@ export async function getFilteredPlacesWithStats(
     neighborhood?: string[],
     minRating?: number,
     additionalInfo?: string[],
-    { featureIds, limit, placeIds, withDetails }: FilteredPlacesOptions = {},
+    { featureIds, limit, placeIds, withAmenities }: FilteredPlacesOptions = {},
 ): Promise<{ places: PlaceWithStats[]; total: number }> {
     // Строим pipeline для агрегации
     const pipeline: mongoose.PipelineStage[] = [{ $match: VISIBLE_PLACE_MATCH }];
@@ -258,15 +178,7 @@ export async function getFilteredPlacesWithStats(
     }
 
     // Before the projection drops additionalInfo; no rating threshold here
-    pipeline.push({
-        $addFields: {
-            shortlistIds: {
-                $concatArrays: SHORTLISTS.map(({ id, amenities }) => ({
-                    $cond: [hasAllAmenities(amenities), [id], []],
-                })),
-            },
-        },
-    });
+    pipeline.push(SHORTLIST_IDS_STAGE);
 
     // Добавляем финальную проекцию
     pipeline.push({
@@ -274,10 +186,7 @@ export async function getFilteredPlacesWithStats(
             interactions: 0,
             userInteractions: 0,
             ...WITHOUT_INTERNAL_STATS,
-            ...(!withDetails && {
-                "properties.additionalInfo": 0,
-                "properties.openingHours": 0,
-            }),
+            ...(!withAmenities && { "properties.additionalInfo": 0 }),
             "properties.phone": 0,
             "properties.website": 0,
         },

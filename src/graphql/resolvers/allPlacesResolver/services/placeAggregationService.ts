@@ -1,5 +1,10 @@
-import Place, { VISIBLE_PLACE_MATCH } from "../../../../models/Place.js";
+import Place, {
+  VISIBLE_PLACE_MATCH,
+  type IOpeningHour,
+} from "../../../../models/Place.js";
 import mongoose from "mongoose";
+import { SHORTLIST_IDS_STAGE } from "../../../../amenities/conditions.js";
+import type { ShortlistId } from "../../../generated/types.js";
 import {
   BEST_RATED_FIRST,
   WITHOUT_INTERNAL_STATS,
@@ -23,9 +28,12 @@ export interface PlaceWithStats extends PlaceStats {
     instagram: string;
     googleId?: string | null;
     neighborhood?: string;
+    openingHours?: IOpeningHour[] | null;
   };
   favoriteCount: number;
   isFavorite: boolean;
+  /** The Shortlists whose Amenities the Place has, in Shortlist order. */
+  shortlistIds: ShortlistId[];
 }
 
 /**
@@ -107,13 +115,12 @@ export async function getPlacesWithStats(
     aggregationPipeline.push({ $limit: limit });
   }
 
-  aggregationPipeline.push({
+  aggregationPipeline.push(SHORTLIST_IDS_STAGE, {
     $project: {
       interactions: 0,
       userInteractions: 0,
       ...WITHOUT_INTERNAL_STATS,
       "properties.additionalInfo": 0,
-      "properties.openingHours": 0,
       "properties.phone": 0,
       "properties.website": 0,
     },
