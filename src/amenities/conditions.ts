@@ -1,7 +1,8 @@
 /**
- * What a Place's stored Amenities say about it, as MongoDB expressions: the one
- * condition behind the Amenity and Feature Filters, the Shortlists, the
- * Collections and shortlistIds.
+ * What a Place's stored Amenities say about it, as MongoDB expressions.
+ * hasAllAmenities is the one condition behind the `additionalInfo` argument,
+ * the Shortlists, the Collections and shortlistIds; hasAllFeatures is the one
+ * behind `featureIds`.
  */
 import type mongoose from "mongoose";
 import { findFeature } from "./features.js";

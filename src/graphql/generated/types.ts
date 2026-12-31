@@ -502,7 +502,7 @@ export type PlaceProperties = {
   ownRating?: Maybe<Scalars['Int']['output']>;
   phone?: Maybe<Scalars['String']['output']>;
   ratingCount: Scalars['Int']['output'];
-  /** The Shortlists whose Amenities the Place has, in Shortlist order; the Shortlists' Average rating threshold does not apply. Filled by every list, places included; always empty in place. */
+  /** The Shortlists whose Amenities the Place has, in Shortlist order; the Shortlists' Average rating threshold does not apply. Filled by places, filteredPlaces, neighborhoodShortlists and collection only, empty elsewhere. */
   shortlistIds: Array<ShortlistId>;
   website?: Maybe<Scalars['String']['output']>;
 };

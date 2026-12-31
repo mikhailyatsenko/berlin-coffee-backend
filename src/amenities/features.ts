@@ -3,7 +3,8 @@
  * Feature when any of its Amenities is true.
  *
  * Amenities are listed in full, in every spelling Google uses: synonyms.ts
- * serves the `additionalInfo` argument only and is not consulted here. One
+ * serves the `additionalInfo` argument and the Shortlists, and is not
+ * consulted here. One
  * Amenity may belong to several Features.
  *
  * An Amenity in neither the catalogue nor HIDDEN_AMENITIES is not reviewed
