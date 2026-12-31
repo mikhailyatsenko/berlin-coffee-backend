@@ -572,8 +572,9 @@ export type PlaceSuggestionStatus =
 export type PlacesResponse = {
   __typename?: 'PlacesResponse';
   /**
-   * Best rated first: by the Average rating weighted by how many Ratings are
-   * behind it, then Rating count, then name; Places without Ratings last.
+   * Best rated first: by the Average rating pulled towards 4.5, the more so the
+   * fewer Ratings there are, then Rating count, then name; Places without Ratings
+   * last.
    */
   places: Array<Place>;
   total: Scalars['Int']['output'];

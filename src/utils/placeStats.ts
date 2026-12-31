@@ -25,8 +25,9 @@ const ASSUMED_RATING = 4.5;
 
 /**
  * Runs over one Place's Interactions and yields its stats, plus the mean
- * before rounding and the Weighted rating, or nothing when it has no Ratings. A Review without a
- * Rating, and the empty document `deleteAll` leaves, don't count.
+ * before rounding and the Weighted rating, or nothing when it has no Ratings.
+ * A Review without a Rating, and the empty document `deleteAll` leaves, don't
+ * count.
  *
  * The rounding is done in integers from the sum and count: `$round` rounds
  * half to even, and a float mean such as 4.15 can land on either side of .x5.
@@ -116,8 +117,8 @@ export function placeStatsStages(): mongoose.PipelineStage[] {
 }
 
 /**
- * The Best-rated order, the one every list of Places comes in; goes after
- * `placeStatsStages`. `_id` last, so that pages of Places equal in everything
+ * The Best-rated order, shared by `places`, `filteredPlaces`, Shortlists and
+ * Collections; goes after `placeStatsStages`. `_id` last, so that pages of Places equal in everything
  * else neither repeat nor skip any.
  */
 export const BEST_RATED_FIRST: mongoose.PipelineStage.Sort = {

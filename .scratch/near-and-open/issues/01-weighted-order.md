@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Why
 
@@ -23,8 +23,20 @@ Of 633 Places 246 have 2 Ratings, 282 have 5, none has more than 11; 218 have an
 
 ## Acceptance criteria
 
-- [ ] A Place with 5 Ratings of 4.8 comes before one with 2 Ratings of 5.0; with the same average more Ratings win
-- [ ] The four queries put the same Places in the same order
-- [ ] Places without Ratings come last; paging is stable
-- [ ] `averageRating`, `ratingCount`, `minRating`, `shortlistIds` and the `total` of each Shortlist are unchanged. Which five Places a Shortlist shows may change: they are the first five in the new order
-- [ ] Tests cover all of this
+- [x] A Place with 5 Ratings of 4.8 comes before one with 2 Ratings of 5.0; with the same average more Ratings win
+- [x] The four queries put the same Places in the same order
+- [x] Places without Ratings come last; paging is stable
+- [x] `averageRating`, `ratingCount`, `minRating`, `shortlistIds` and the `total` of each Shortlist are unchanged. Which five Places a Shortlist shows may change: they are the first five in the new order
+- [x] Tests cover all of this
+
+## Comments
+
+Done in `src/utils/placeStats.ts` (`weightedRating`, `BEST_RATED_FIRST`); tests in `tests/placeOrder.test.ts`.
+
+- **"With the same average more Ratings win" holds from an average of 4.5 up only.** Below it the formula in Decisions does the opposite, since it pulls few Ratings up towards 4.5: one Rating of 4 weighs 4.42, ten weigh 4.17. So 4, 4, 5, 4 (4.25) now comes after a single 4. The formula was followed as decided. If this looks wrong on the site, a lower assumed Rating (`ASSUMED_RATING`) moves the point where it turns.
+- `sortByRating` is gone. `collections`, which only counts, now sorts too; its answer is cached and the cost is small, so it got no option of its own.
+- The README says nothing about the order, so nothing was corrected there.
+- `CONTEXT.md` got two terms, Weighted rating and Best-rated order. The frontend's `CONTEXT.md` doesn't have them yet.
+- `favoritePlaces` keeps having no order: it isn't among the four queries.
+- Two older tests held the previous order; their expected order was worked out anew by hand.
+- Checked by tests on a throwaway MongoDB only: the local backend on port 3000 wasn't answering during this work, so the order wasn't looked at on the real Places.
