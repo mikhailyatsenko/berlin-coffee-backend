@@ -23,7 +23,8 @@ test("two parts of the list hold every Place once when ratings tie", async () =>
   const created = await Place.create(
     Array.from({ length: 300 }, (_, i) => ({
       geometry: { coordinates: [13.4, 52.5] },
-      properties: { name: `Place ${i}`, address: "Somewhere 1, Berlin" },
+      // Few names, so that the cut also falls among namesakes
+      properties: { name: `Place ${i % 3}`, address: "Somewhere 1, Berlin" },
     })),
   );
   // 75 Places share the top rating, so the cut at 60 falls among equals

@@ -164,7 +164,7 @@ test("closed Places and those under 4.0 before rounding are left out", async () 
   assert.deepEqual(names(await collection("kreuzberg", "work")), ["Exactly"]);
 });
 
-test("a Collection isn't cut off; it goes by Average rating, then Rating count, then name", async () => {
+test("a Collection isn't cut off; it goes in the Best-rated order", async () => {
   await seedPlace("Eel", [LAPTOP], [4]);
   await seedPlace("Bee", [LAPTOP], [4, 5]);
   await seedPlace("Cat", [LAPTOP], [4, 4, 5, 4]);
@@ -176,13 +176,14 @@ test("a Collection isn't cut off; it goes by Average rating, then Rating count, 
   const work = await collection("kreuzberg", "work");
 
   assert.deepEqual(names(work), [
-    "Zed", // 5.0
-    "Many", // 4.5 of 4
-    "Ant", // 4.5 of 2
-    "Bee", // 4.5 of 2
-    "Cat", // 4.25
-    "Dog", // 4.0
-    "Eel", // 4.0
+    // Weighted ratings
+    "Zed", // 27.5 / 6 = 4.583
+    "Many", // 4.5, 4 Ratings
+    "Ant", // 4.5, 2 Ratings
+    "Bee", // 4.5, 2 Ratings
+    "Dog", // 26.5 / 6 = 4.417
+    "Eel", // the same
+    "Cat", // 39.5 / 9 = 4.389
   ]);
   assert.equal(work.total, 7);
 });

@@ -143,7 +143,7 @@ test("the threshold is 4.0 on the unrounded Average rating", async () => {
   assert.equal(outdoor.total, 1);
 });
 
-test("places are ordered by Average rating, then Rating count, then name; five at most, total counts all", async () => {
+test("places come in the Best-rated order; five at most, total counts all", async () => {
   const dog = ["Dogs allowed"];
   await seedPlace("Eel", dog, [4]);
   await seedPlace("Bee", dog, [4, 5]);
@@ -155,9 +155,9 @@ test("places are ordered by Average rating, then Rating count, then name; five a
 
   const dogFriendly = await shortlist("dogFriendly");
 
-  // Zed 5.0; Many 4.5 (4 Ratings); Ant, Bee 4.5 (2 Ratings, by name);
-  // Cat 4.25; Dog, Eel 4.0 (by name) are cut off.
-  assert.deepEqual(names(dogFriendly), ["Zed", "Many", "Ant", "Bee", "Cat"]);
+  // Weighted ratings: Zed 4.583; Many 4.5 (4 Ratings); Ant, Bee 4.5 (2
+  // Ratings, by name); Dog 4.417. Eel 4.417 and Cat 4.389 are cut off.
+  assert.deepEqual(names(dogFriendly), ["Zed", "Many", "Ant", "Bee", "Dog"]);
   assert.equal(dogFriendly.total, 7);
 });
 

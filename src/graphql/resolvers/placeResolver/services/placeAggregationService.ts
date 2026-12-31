@@ -1,6 +1,10 @@
 import Place from "../../../../models/Place.js";
 import mongoose from "mongoose";
-import { placeStatsStages, type PlaceStats } from "../../../../utils/placeStats.js";
+import {
+  WITHOUT_INTERNAL_STATS,
+  placeStatsStages,
+  type PlaceStats,
+} from "../../../../utils/placeStats.js";
 import { ActorRef, ownInteractionCond } from "../../../../utils/reviewActor.js";
 
 export interface PlaceWithStats extends PlaceStats {
@@ -360,7 +364,7 @@ export async function getPlaceWithStatsById(
       $project: {
         interactions: 0,
         userInteractions: 0,
-        unroundedAverageRating: 0,
+        ...WITHOUT_INTERNAL_STATS,
       },
     },
   ]);

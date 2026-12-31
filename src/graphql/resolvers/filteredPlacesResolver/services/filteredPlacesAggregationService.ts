@@ -1,7 +1,12 @@
 import type { Characteristic, ShortlistId } from "../../../generated/types.js";
 import Place, { VISIBLE_PLACE_MATCH, type IOpeningHour } from "../../../../models/Place.js";
 import mongoose from "mongoose";
-import { placeStatsStages, type PlaceStats } from "../../../../utils/placeStats.js";
+import {
+    BEST_RATED_FIRST,
+    WITHOUT_INTERNAL_STATS,
+    placeStatsStages,
+    type PlaceStats,
+} from "../../../../utils/placeStats.js";
 import { ActorRef, ownInteractionCond } from "../../../../utils/reviewActor.js";
 import { amenitySpellings } from "../../../../amenities/synonyms.js";
 import { findFeature, type StoredAmenities } from "../../../../amenities/features.js";
@@ -124,8 +129,6 @@ function hasAllFeatures(ids: readonly string[]) {
 export interface FilteredPlacesOptions {
     /** Ids from the Feature catalogue; a Place must have every one. */
     featureIds?: readonly string[];
-    /** Best first: Average rating, then Rating count, then name. */
-    sortByRating?: boolean;
     /** Caps the returned places; `total` still counts every match. */
     limit?: number;
     /** Only these Places; an empty list matches none. */
@@ -134,12 +137,13 @@ export interface FilteredPlacesOptions {
     withDetails?: boolean;
 }
 
+/** The matching Places in the Best-rated order. */
 export async function getFilteredPlacesWithStats(
     actor?: ActorRef,
     neighborhood?: string[],
     minRating?: number,
     additionalInfo?: string[],
-    { featureIds, sortByRating, limit, placeIds, withDetails }: FilteredPlacesOptions = {},
+    { featureIds, limit, placeIds, withDetails }: FilteredPlacesOptions = {},
 ): Promise<{ places: PlaceWithStats[]; total: number }> {
     // Строим pipeline для агрегации
     const pipeline: mongoose.PipelineStage[] = [{ $match: VISIBLE_PLACE_MATCH }];
@@ -248,17 +252,7 @@ export async function getFilteredPlacesWithStats(
     const countResult = await Place.aggregate(countPipeline);
     const total = countResult[0]?.total || 0;
 
-    if (sortByRating) {
-        // _id last, so the order (and the cut at `limit`) is stable
-        pipeline.push({
-            $sort: {
-                unroundedAverageRating: -1,
-                ratingCount: -1,
-                "properties.name": 1,
-                _id: 1,
-            },
-        });
-    }
+    pipeline.push(BEST_RATED_FIRST);
     if (limit !== undefined) {
         pipeline.push({ $limit: limit });
     }
@@ -279,7 +273,7 @@ export async function getFilteredPlacesWithStats(
         $project: {
             interactions: 0,
             userInteractions: 0,
-            unroundedAverageRating: 0,
+            ...WITHOUT_INTERNAL_STATS,
             ...(!withDetails && {
                 "properties.additionalInfo": 0,
                 "properties.openingHours": 0,

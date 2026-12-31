@@ -97,7 +97,7 @@ export type ClaimGuestReviewsResponse = {
 /** Every visible Place in one Ortsteil that suits a theme and has an Average rating of at least 4.0. */
 export type Collection = {
   __typename?: 'Collection';
-  /** All of them, by Average rating, then Rating count, then name; with openingHours and features. */
+  /** All of them, in the order of filteredPlaces; with openingHours and features. */
   places: Array<Place>;
   total: Scalars['Int']['output'];
 };
@@ -571,6 +571,10 @@ export type PlaceSuggestionStatus =
 
 export type PlacesResponse = {
   __typename?: 'PlacesResponse';
+  /**
+   * Best rated first: by the Average rating weighted by how many Ratings are
+   * behind it, then Rating count, then name; Places without Ratings last.
+   */
   places: Array<Place>;
   total: Scalars['Int']['output'];
 };
@@ -724,7 +728,7 @@ export type Shortlist = {
   /** The Shortlist as Feature ids, for the map's Filters. */
   featureIds: Array<Scalars['ID']['output']>;
   id: ShortlistId;
-  /** Top 5 by Average rating. */
+  /** The first 5 in the order of filteredPlaces. */
   places: Array<Place>;
   /** All Places that qualify. */
   total: Scalars['Int']['output'];

@@ -1,6 +1,11 @@
 import Place, { VISIBLE_PLACE_MATCH } from "../../../../models/Place.js";
 import mongoose from "mongoose";
-import { placeStatsStages, type PlaceStats } from "../../../../utils/placeStats.js";
+import {
+  BEST_RATED_FIRST,
+  WITHOUT_INTERNAL_STATS,
+  placeStatsStages,
+  type PlaceStats,
+} from "../../../../utils/placeStats.js";
 import { ActorRef, ownInteractionCond } from "../../../../utils/reviewActor.js";
 
 export interface PlaceWithStats extends PlaceStats {
@@ -93,11 +98,7 @@ export async function getPlacesWithStats(
         },
       },
     },
-    // Sort by rating from highest to lowest; _id last, so that pages of Places
-    // with equal ratings neither repeat nor skip any
-    {
-      $sort: { unroundedAverageRating: -1, _id: 1 },
-    },
+    BEST_RATED_FIRST,
     // Apply pagination after sorting
     { $skip: offset },
   ];
@@ -110,7 +111,7 @@ export async function getPlacesWithStats(
     $project: {
       interactions: 0,
       userInteractions: 0,
-      unroundedAverageRating: 0,
+      ...WITHOUT_INTERNAL_STATS,
       "properties.additionalInfo": 0,
       "properties.openingHours": 0,
       "properties.phone": 0,

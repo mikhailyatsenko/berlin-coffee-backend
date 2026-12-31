@@ -1,6 +1,10 @@
 import Place, { VISIBLE_PLACE_MATCH } from "../../../../models/Place.js";
 import mongoose from "mongoose";
-import { placeStatsStages, type PlaceStats } from "../../../../utils/placeStats.js";
+import {
+  WITHOUT_INTERNAL_STATS,
+  placeStatsStages,
+  type PlaceStats,
+} from "../../../../utils/placeStats.js";
 
 export interface FavoritePlaceWithStats extends PlaceStats {
   _id: mongoose.Types.ObjectId;
@@ -117,7 +121,7 @@ export async function getFavoritePlacesWithStats(
       $project: {
         interactions: 0,
         userInteractions: 0,
-        unroundedAverageRating: 0,
+        ...WITHOUT_INTERNAL_STATS,
         "properties.additionalInfo": 0,
         "properties.openingHours": 0,
         "properties.phone": 0,

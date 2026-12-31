@@ -34,7 +34,6 @@ export const collectionResolver: QueryResolvers["collection"] = async (
     [...theme.amenities],
     {
       placeIds: await placeIdsIn(ortsteil.id),
-      sortByRating: true,
       withDetails: true,
     },
   );

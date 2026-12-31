@@ -105,6 +105,14 @@ _Avoid_: Review (for the score alone), stars, vote
 The mean of all Ratings for a Place, Google reviews included.
 _Avoid_: Score, overall rating
 
+**Weighted rating**:
+A Place's Average rating as it would be with five more Ratings of 4.5. Only decides the Best-rated order; never shown.
+_Avoid_: Score, Bayesian rating, real rating
+
+**Best-rated order**:
+The one order in which Places are listed on the map, in Filters, Shortlists and Collections: Weighted rating from the highest, then Rating count, then name. Places without Ratings come last. A few fives don't win it: five Ratings of 4.8 come before two of 5.0.
+_Avoid_: By Average rating, ranking, top
+
 **Review text**:
 The written part of a Review.
 _Avoid_: Text review, comment
@@ -130,6 +138,7 @@ The database and code predate the glossary in places. Use the glossary term in p
 | Ortsteil                | `ORTSTEILE` and `ortsteilAt` in `src/geography/ortsteile.ts`, with the official boundaries in `ortsteilBoundaries.ts` beside it |
 | Collection              | `collections` (the counts) and `collection` (one list) in `src/graphql/resolvers/collectionsResolver/`; the themes are `SHORTLISTS` in `src/amenities/shortlists.ts` |
 | Photo                   | `reviewImages` (a count on the Interaction; the client renders `image_1..image_N` from it, so it only grows after the file is stored) |
+| Best-rated order        | `BEST_RATED_FIRST` in `src/utils/placeStats.ts`, by the Weighted rating (`weightedRating`) worked out there |
 | Guest identity          | `GuestIdentity` model                                                   |
 | Place suggestion        | `PlaceSuggestion` model (`src/models/PlaceSuggestion.ts`); its status is `pending`, `published` or `rejected`; its photos are Place photos, never Photos |
 | Sync budget             | `SyncBudgetMonth` model (one document per US Pacific month: `spent`, `reserved`) and `SyncRun` model (one record per `plan` run or `budget --set` correction) |

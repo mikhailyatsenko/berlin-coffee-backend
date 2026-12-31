@@ -6,6 +6,10 @@ type Place {
 }
 
 type PlacesResponse {
+  """
+  Best rated first: by the Average rating weighted by how many Ratings are
+  behind it, then Rating count, then name; Places without Ratings last.
+  """
   places: [Place!]!
   total: Int!
 }
@@ -23,7 +27,7 @@ type Shortlist {
   amenities: [String!]!
   "The Shortlist as Feature ids, for the map's Filters."
   featureIds: [ID!]!
-  "Top 5 by Average rating."
+  "The first 5 in the order of filteredPlaces."
   places: [Place!]!
   "All Places that qualify."
   total: Int!
@@ -31,7 +35,7 @@ type Shortlist {
 
 "Every visible Place in one Ortsteil that suits a theme and has an Average rating of at least 4.0."
 type Collection {
-  "All of them, by Average rating, then Rating count, then name; with openingHours and features."
+  "All of them, in the order of filteredPlaces; with openingHours and features."
   places: [Place!]!
   total: Int!
 }

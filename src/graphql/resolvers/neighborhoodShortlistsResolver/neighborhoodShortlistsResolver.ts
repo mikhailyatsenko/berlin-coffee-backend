@@ -25,7 +25,7 @@ export const neighborhoodShortlistsResolver: QueryResolvers["neighborhoodShortli
                 normalizedNeighborhood,
                 SHORTLIST_MIN_RATING,
                 [...amenities],
-                { sortByRating: true, limit: SHORTLIST_PLACES_LIMIT },
+                { limit: SHORTLIST_PLACES_LIMIT },
             );
             return {
                 id,
