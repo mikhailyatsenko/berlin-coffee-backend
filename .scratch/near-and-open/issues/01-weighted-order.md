@@ -26,5 +26,5 @@ Of 633 Places 246 have 2 Ratings, 282 have 5, none has more than 11; 218 have an
 - [ ] A Place with 5 Ratings of 4.8 comes before one with 2 Ratings of 5.0; with the same average more Ratings win
 - [ ] The four queries put the same Places in the same order
 - [ ] Places without Ratings come last; paging is stable
-- [ ] `averageRating`, `ratingCount`, `minRating` and Shortlist membership are unchanged
+- [ ] `averageRating`, `ratingCount`, `minRating`, `shortlistIds` and the `total` of each Shortlist are unchanged. Which five Places a Shortlist shows may change: they are the first five in the new order
 - [ ] Tests cover all of this
