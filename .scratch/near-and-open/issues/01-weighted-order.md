@@ -1,0 +1,30 @@
+# 01: Every list of Places comes in one order that few Ratings can't win
+
+**What to build:** `places`, `filteredPlaces`, `neighborhoodShortlists` and `collection` return Places in the same order, by a weighted rating. The numbers shown stay the plain Average rating and Rating count.
+
+**Blocked by:** none
+
+**Status:** ready-for-agent
+
+## Why
+
+Of 633 Places 246 have 2 Ratings, 282 have 5, none has more than 11; 218 have an average of 5.0. `places` (`src/graphql/resolvers/allPlacesResolver/services/placeAggregationService.ts`) sorts by `unroundedAverageRating`, then `_id`, so two fives beat everything. `filteredPlaces` doesn't sort at all unless asked (`sortByRating` in `filteredPlacesAggregationService.ts`; its resolver doesn't ask), so after a Filter the list goes 4.7, 4.7, 4.7, 4.8, 4.0.
+
+## Decisions
+
+- Weighted rating = (sum of Ratings + 5 × 4.5) / (Rating count + 5): as if every Place also had five Ratings of 4.5, about today's mean of all Ratings. Both numbers are named constants with that explanation. They are constants, not computed from the data: the order must not depend on Filters or shift with every Rating.
+- Computed next to the other stats, in `src/utils/placeStats.ts`, the only code that aggregates Ratings.
+- The order: weighted rating down, Rating count down, name, `_id`. Places without Ratings come last (the formula alone would give them 4.5).
+- `filteredPlaces` always sorts this way. `sortByRating` goes away if every caller now wants it.
+- `minRating` and the threshold of Shortlists and Collections keep using the plain unrounded average.
+- The weighted rating is not in the schema and is projected away. Shown numbers don't change.
+- Descriptions in the schema and the README that say "by Average rating" are corrected. `CONTEXT.md` gets a term for the order.
+- Pages of `places` (`limit`, `offset`) neither repeat nor skip a Place, as now.
+
+## Acceptance criteria
+
+- [ ] A Place with 5 Ratings of 4.8 comes before one with 2 Ratings of 5.0; with the same average more Ratings win
+- [ ] The four queries put the same Places in the same order
+- [ ] Places without Ratings come last; paging is stable
+- [ ] `averageRating`, `ratingCount`, `minRating` and Shortlist membership are unchanged
+- [ ] Tests cover all of this
