@@ -1,0 +1,31 @@
+# 04: Good Places near a Place, those like it first
+
+**What to build:** a query `nearbyPlaces(placeId: ID!): [Place!]!` with up to four Places for the block at the end of a Place page.
+
+**Blocked by:** none
+
+**Status:** ready-for-agent
+
+## Why
+
+A Place page ends with four text links to Collections. Three or four cards with a distance would help more. The page opened from a search engine has no list of Places loaded, and loading all 633 for four cards would slow it down, so the server picks them.
+
+## Decisions
+
+- Candidates: visible Places (the same rule as the lists: closed ones are left out) other than this one, with an unrounded Average rating of at least 4.0, within 3 km in a straight line.
+- First those that share at least one Shortlist theme with the Place (`src/amenities/conditions.ts`, `SHORTLIST_IDS_STAGE`), nearest first; if there are fewer than four, the nearest others fill the rest. The answer itself is in order of distance, nearest first. Equal distances: by `_id`.
+- Without a theme of its own the Place simply gets the nearest ones. Fewer than four within 3 km: as many as there are, also none.
+- It works for a closed Place too: its page is where another Place is needed most. An unknown id is `NOT_FOUND`, a malformed one `BAD_USER_INPUT`, as in `place`.
+- The Places have the fields the lists have: `geometry`, `averageRating`, `ratingCount`, `isFavorite` of the caller, `openingHours`, `shortlistIds`, `neighborhood`. No `additionalInfo`, no ImageKit call. Reuse the code of the lists and `src/utils/placeStats.ts`; don't aggregate Ratings elsewhere.
+- No distance in the answer: the site works it out from the coordinates.
+- No new index in the database and no stored field. It must be quick: narrow by distance before anything is aggregated. Measure with 600+ Places and write the time in Comments; aim for under 50 ms.
+
+## Acceptance criteria
+
+- [ ] The choice, the order and the limits above, each with a test
+- [ ] Closed Places and the Place itself are never in the answer
+- [ ] `averageRating` and `shortlistIds` equal those of `places` for the same Place
+- [ ] `isFavorite` is right for a User and a Guest
+- [ ] The time is written in Comments
+
+## Comments
