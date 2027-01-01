@@ -21,11 +21,15 @@ export const placeReviewsResolver: QueryResolvers["placeReviews"] = async (
   const ownGuestId =
     context.guest?.status === "valid" ? context.guest.identity.guestId : null;
 
-  const interactions = await Interaction.find({ placeId })
-    .sort({ date: -1 })
-    .lean();
+  // A list of Ratings, Review texts and Photos: one with only Characteristics or
+  // a Favorite is left out.
+  const interactions = (
+    await Interaction.find({ placeId }).sort({ date: -1 }).lean()
+  ).filter(
+    ({ reviewText, rating, reviewImages }) =>
+      reviewText || rating || (reviewImages ?? 0) > 0,
+  );
   const userIds = interactions
-    .filter((interaction) => interaction.reviewText || interaction.rating)
     .map((interaction) => interaction.userId)
     .filter(Boolean);
   const users = await User.find({ _id: { $in: userIds } }).lean();
@@ -37,33 +41,31 @@ export const placeReviewsResolver: QueryResolvers["placeReviews"] = async (
     };
     return acc;
   }, {});
-  const reviews = interactions
-    .filter((interaction) => interaction.reviewText || interaction.rating)
-    .map((interaction): Review => {
-      // Guest reviews carry no userId and have no User document behind them.
-      const userId = interaction.userId?.toString() ?? null;
+  const reviews = interactions.map((interaction): Review => {
+    // Guest reviews carry no userId and have no User document behind them.
+    const userId = interaction.userId?.toString() ?? null;
 
-      return {
-        id: interaction._id.toString(),
-        text: interaction.reviewText || null,
-        userId,
-        userName: interaction.isGoogleReview
-          ? "Google Maps User"
-          : userId
-            ? userMap[userId]?.name || "Unknown User"
-            : "Anonymous User",
-        userAvatar: userId ? userMap[userId]?.avatar || null : null,
-        placeId,
-        createdAt: interaction.date.toISOString(),
-        isOwnReview: userId
-          ? Boolean(context.user) && userId === context.user?.id
-          : Boolean(ownGuestId) && interaction.guestId === ownGuestId,
-        userRating: interaction.rating || null,
-        reviewImages: interaction.reviewImages || 0,
-        isGoogleReview: interaction.isGoogleReview || false,
-        characteristics: markedCharacteristics(interaction.characteristics),
-      };
-    });
+    return {
+      id: interaction._id.toString(),
+      text: interaction.reviewText || null,
+      userId,
+      userName: interaction.isGoogleReview
+        ? "Google Maps User"
+        : userId
+          ? userMap[userId]?.name || "Unknown User"
+          : "Anonymous User",
+      userAvatar: userId ? userMap[userId]?.avatar || null : null,
+      placeId,
+      createdAt: interaction.date.toISOString(),
+      isOwnReview: userId
+        ? Boolean(context.user) && userId === context.user?.id
+        : Boolean(ownGuestId) && interaction.guestId === ownGuestId,
+      userRating: interaction.rating || null,
+      reviewImages: interaction.reviewImages || 0,
+      isGoogleReview: interaction.isGoogleReview || false,
+      characteristics: markedCharacteristics(interaction.characteristics),
+    };
+  });
 
   return {
     id: placeId,

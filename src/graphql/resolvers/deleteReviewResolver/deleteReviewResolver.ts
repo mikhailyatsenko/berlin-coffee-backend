@@ -6,7 +6,11 @@ import {
 } from "../../../utils/imagekit.js";
 import { getPlaceStats } from "../../../utils/placeStats.js";
 import { resolveReviewActor } from "../../../utils/reviewActor.js";
-import { uploadLeaseUntil } from "../uploadReviewImageResolver/uploadReviewImageResolver.js";
+import {
+  noLiveUploadLease,
+  reviewImagesEquals,
+  uploadLeaseUntil,
+} from "../uploadReviewImageResolver/uploadReviewImageResolver.js";
 import { notFound } from "../../errors.js";
 import type {
   DeleteReviewResult,
@@ -14,19 +18,21 @@ import type {
 } from "../../generated/types.js";
 
 /**
- * Clears the review's Photos (and the given text/rating fields) while holding
+ * Clears the review's Photos (and the given other fields) while holding
  * the upload lease as a fence: an upload arriving meanwhile gets
  * UPLOAD_IN_PROGRESS instead of landing a file in a folder that is about to be
  * wiped, or committing a counter this delete has already reset.
  *
- * The fence is taken unconditionally, so an upload that leased earlier fails
- * its commit on the token as well as the counter. It never shortens anyone
+ * The fence is taken unconditionally, so an upload that leased earlier can't
+ * commit while it is up: the token is no longer its own. It never shortens anyone
  * else's lease: `until` only goes up, and on release a lease that was live
  * before the fence is handed back, so its holder can still release it or hold
- * it while a timed-out file may land (see uploadReviewImageResolver).
+ * it while a timed-out file may land (see uploadReviewImageResolver). After a
+ * successful clear that lease is `cancelled`, so its upload can't commit: with
+ * no Photos before it, the counter is 0 on both sides and wouldn't stop it.
  *
  * The counter and the fields are cleared only once the folder is gone, so a
- * failed folder delete throws and leaves the text and the Photos as they were.
+ * failed folder delete throws and leaves the whole Review as it was.
  * Holding the fence is what makes the late clear safe: no upload can commit
  * while it is up. A folder delete slower than the fence lets a new upload take
  * the lease and commit a Photo the clear would then wipe from the counter, so
@@ -48,7 +54,8 @@ async function clearPhotosBehindFence(
       $max: { "photoUploadLease.until": until },
     },
   ).lean();
-  const previous = before?.photoUploadLease;
+  if (!before) throw notFound("Review not found");
+  const previous = before.photoUploadLease;
 
   try {
     // Await so the client learns the review is deleted only once the folder
@@ -58,7 +65,10 @@ async function clearPhotosBehindFence(
     await deleteFolder();
     const cleared = await Interaction.updateOne(
       { _id: reviewId, "photoUploadLease.token": token },
-      { $set: { reviewImages: 0 }, $unset: unset },
+      {
+        $set: { reviewImages: 0, "photoUploadLease.cancelled": true },
+        $unset: unset,
+      },
     );
     if (cleared.matchedCount === 0) {
       throw new Error(
@@ -77,7 +87,13 @@ async function clearPhotosBehindFence(
         "photoUploadLease.until": until,
       },
       previousIsLive
-        ? { $set: { photoUploadLease: previous } }
+        ? {
+            // Field by field, so that `cancelled` stays if the clear set it.
+            $set: {
+              "photoUploadLease.token": previous.token,
+              "photoUploadLease.until": previous.until,
+            },
+          }
         : { $unset: { photoUploadLease: "" } },
     );
 
@@ -92,6 +108,12 @@ async function clearPhotosBehindFence(
   }
 }
 
+/**
+ * Removes parts of the caller's own Review: `deleteRating` the Rating,
+ * `deleteReviewText` the Review text and the Photos, `deleteAll` all of these
+ * and the Characteristics. A Favorite is not part of a Review, so it stays, and so does
+ * the document itself.
+ */
 export const deleteReviewResolver: MutationResolvers["deleteReview"] = async (
   _parent,
   { reviewId, deleteOptions },
@@ -111,22 +133,30 @@ export const deleteReviewResolver: MutationResolvers["deleteReview"] = async (
   }
 
   const unset: Record<string, ""> = {};
-  const clearsText =
+  const clearsTextAndPhotos =
     deleteOptions === "deleteReviewText" || deleteOptions === "deleteAll";
-  const clearsImages =
-    clearsText && !!interaction.reviewImages && interaction.reviewImages > 0;
 
-  if (clearsText) unset.reviewText = "";
+  if (clearsTextAndPhotos) unset.reviewText = "";
   if (deleteOptions === "deleteRating" || deleteOptions === "deleteAll") {
     unset.rating = "";
   }
+  // Every reader takes a missing Characteristic for one that isn't marked.
+  if (deleteOptions === "deleteAll") unset.characteristics = "";
 
   // A single atomic update, not load-mutate-save: it can't race a concurrent
   // write (another delete, or the upload resolver's own atomic commit) and
-  // lose it.
-  if (!clearsImages) {
-    await Interaction.updateOne({ _id: reviewId }, { $unset: unset });
-  } else {
+  // lose it. When the Photos go too, the same update checks that there are none
+  // and none is uploading, so a lease taken since the read above isn't missed.
+  const cleared = await Interaction.updateOne(
+    clearsTextAndPhotos
+      ? {
+          _id: reviewId,
+          $and: [reviewImagesEquals(0), noLiveUploadLease(new Date())],
+        }
+      : { _id: reviewId },
+    { $unset: unset },
+  );
+  if (clearsTextAndPhotos && cleared.matchedCount === 0) {
     await clearPhotosBehindFence(reviewId, unset, () =>
       deleteImageKitFolder(
         reviewPhotoFolder(interaction.placeId.toString(), reviewId),

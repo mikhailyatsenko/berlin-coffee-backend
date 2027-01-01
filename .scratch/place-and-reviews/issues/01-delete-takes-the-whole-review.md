@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Why
 
@@ -24,13 +24,22 @@
 
 ## Acceptance criteria
 
-- [ ] `deleteAll` during the upload of the first Photo: the Review stays gone after the upload ends
-- [ ] After `deleteAll` the Place's `characteristicCounts` have `pressed: false` for the person and a count lower by one, for a User and for a Guest, with and without Photos
-- [ ] The Favorite survives `deleteAll`
-- [ ] `deleteRating` and `deleteReviewText` leave the Characteristics
-- [ ] Marking again after `deleteAll` works with one toggle
-- [ ] A Review with only Photos is in `placeReviews` with `isOwnReview` right; one with only Characteristics isn't
-- [ ] The tests of the upload lease and fence (`tests/deleteReviewLeaseRace.test.ts`) pass unchanged
-- [ ] Tests cover all of this
+- [x] `deleteAll` during the upload of the first Photo: the Review stays gone after the upload ends
+- [x] After `deleteAll` the Place's `characteristicCounts` have `pressed: false` for the person and a count lower by one, for a User and for a Guest, with and without Photos
+- [x] The Favorite survives `deleteAll`
+- [x] `deleteRating` and `deleteReviewText` leave the Characteristics
+- [x] Marking again after `deleteAll` works with one toggle
+- [x] A Review with only Photos is in `placeReviews` with `isOwnReview` right; one with only Characteristics isn't
+- [x] The tests of the upload lease and fence (`tests/deleteReviewLeaseRace.test.ts`) pass unchanged
+- [x] Tests cover all of this
 
 ## Comments
+
+Implemented; the tests are in `tests/deleteWholeReview.test.ts`.
+
+- The Characteristics are unset as a whole (`$unset: characteristics`) instead of set to `false` one by one: every reader and `toggleCharacteristic` take a missing one for unmarked.
+- The fence hands an upload's lease back after the deletion, and with no Photos before it the counter is 0 on both sides, so the upload would have committed. The lease therefore gets `cancelled: true` in the same update that clears the Review: the upload still holds the file name and releases it, but its Photo isn't counted. A new lease replaces the whole object. No migration: a missing field means not cancelled.
+- An upload whose lease has run out no longer commits, because `deleteReview` passes by such a lease.
+- If the document is gone by the time the fence is taken, the answer is `NOT_FOUND`.
+- The schema doesn't describe `deleteReview`, so only the comments in the code changed.
+- Left as it was before this ticket, now also reachable without Photos: if the upload ends while the fence is up, or two deletions overlap, a lease can stay without an owner. New uploads are then refused with `UPLOAD_IN_PROGRESS` until it runs out (under a minute, or up to the abandoned-upload hold after a timeout), and the first of two overlapping deletions answers with an error although the second succeeds. The Review stays gone either way.

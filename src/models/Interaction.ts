@@ -24,8 +24,9 @@ export interface IInteraction extends Document {
   };
   date: Date;
   reviewImages?: number;
-  /** Held while a Photo upload is in flight, see uploadReviewImageResolver. */
-  photoUploadLease?: { token?: string; until?: Date };
+  /** Held while a Photo upload is in flight, see uploadReviewImageResolver.
+   *  `cancelled` once deleteReview has cleared the Photos under that upload. */
+  photoUploadLease?: { token?: string; until?: Date; cancelled?: boolean };
   isGoogleReview?: boolean;
 }
 
@@ -52,7 +53,7 @@ const InteractionSchema = new mongoose.Schema({
   },
   date: { type: Date, default: Date.now },
   reviewImages: { type: Number, default: 0 },
-  photoUploadLease: { token: String, until: Date },
+  photoUploadLease: { token: String, until: Date, cancelled: Boolean },
   isGoogleReview: { type: Boolean, default: false },
 });
 

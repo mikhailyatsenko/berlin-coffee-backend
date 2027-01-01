@@ -50,10 +50,20 @@ function reviewImagesBelow(max: number) {
   };
 }
 
-function reviewImagesEquals(value: number) {
+export function reviewImagesEquals(value: number) {
   return value === 0
     ? { $or: [{ reviewImages: 0 }, { reviewImages: { $exists: false } }] }
     : { reviewImages: value };
+}
+
+/** Matches a Review that no upload, and no deleteReview fence, holds at `now`. */
+export function noLiveUploadLease(now: Date) {
+  return {
+    $or: [
+      { "photoUploadLease.until": { $exists: false } },
+      { "photoUploadLease.until": { $lte: now } },
+    ],
+  };
 }
 
 /**
@@ -78,7 +88,9 @@ function reviewImagesEquals(value: number) {
  * and a Retry would count it twice); the next upload simply overwrites it.
  *
  * deleteReview takes the same lease as a fence while it clears Photos, so an
- * upload arriving meanwhile gets UPLOAD_IN_PROGRESS like any other.
+ * upload arriving meanwhile gets UPLOAD_IN_PROGRESS like any other. An upload
+ * it overtook gets its lease back marked `cancelled`: it still holds the file
+ * name until its request is over, but its Photo is no longer counted.
  */
 export const uploadReviewImageResolver: MutationResolvers["uploadReviewImage"] = async (
   _parent,
@@ -111,12 +123,7 @@ export const uploadReviewImageResolver: MutationResolvers["uploadReviewImage"] =
       ...actor.owner,
       $and: [
         reviewImagesBelow(MAX_IMAGES_PER_REVIEW),
-        {
-          $or: [
-            { "photoUploadLease.until": { $exists: false } },
-            { "photoUploadLease.until": { $lte: now } },
-          ],
-        },
+        noLiveUploadLease(now),
       ],
     },
     {
@@ -206,6 +213,9 @@ export const uploadReviewImageResolver: MutationResolvers["uploadReviewImage"] =
     {
       _id: reviewId,
       "photoUploadLease.token": token,
+      "photoUploadLease.cancelled": { $ne: true },
+      // deleteReview passes by a lease that ran out, so it must not commit.
+      "photoUploadLease.until": { $gt: new Date() },
       ...reviewImagesEquals(previous),
     },
     { $set: { reviewImages: index }, $unset: { photoUploadLease: "" } },
