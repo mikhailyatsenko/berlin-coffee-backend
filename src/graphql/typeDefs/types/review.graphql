@@ -23,12 +23,26 @@ type Review {
   characteristics: [Characteristic!]
 }
 
+"""One of the caller's own Reviews, with what a list shows of its Place."""
 type UserReviewActivity {
+  """The Review's id, as `deleteReview` takes it."""
+  id: ID!
   rating: Int
   reviewText: String
+  """The numbers of the Photos that are there, as in `Review.photoNumbers`."""
+  photoNumbers: [Int!]!
+  """The Characteristics marked in this Review."""
+  characteristics: [Characteristic!]!
   placeId: ID!
   placeName: String!
+  placeAddress: String!
+  """Empty when the Place has none."""
+  placeImage: String!
+  placeNeighborhood: String
+  """The Place's Average rating, null without Ratings."""
   averageRating: Float
+  """How many Ratings the Place has."""
+  ratingCount: Int!
   createdAt: String!
 }
 

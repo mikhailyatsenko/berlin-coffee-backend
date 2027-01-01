@@ -2,6 +2,7 @@ import Interaction from "../../../models/Interaction.js";
 import User from "../../../models/User.js";
 import Place from "../../../models/Place.js";
 import type { QueryResolvers, Review } from "../../generated/types.js";
+import { isListedReview } from "../../../utils/listedReview.js";
 import { markedCharacteristics } from "../../../utils/markedCharacteristics.js";
 import { photoNumbersOf } from "../../../utils/reviewPhotos.js";
 
@@ -22,16 +23,9 @@ export const placeReviewsResolver: QueryResolvers["placeReviews"] = async (
   const ownGuestId =
     context.guest?.status === "valid" ? context.guest.identity.guestId : null;
 
-  // A list of Ratings, Review texts and Photos: one with only Characteristics or
-  // a Favorite is left out.
   const interactions = (
     await Interaction.find({ placeId }).sort({ date: -1 }).lean()
-  ).filter(
-    (interaction) =>
-      interaction.reviewText ||
-      interaction.rating ||
-      photoNumbersOf(interaction).length > 0,
-  );
+  ).filter(isListedReview);
   const userIds = interactions
     .map((interaction) => interaction.userId)
     .filter(Boolean);

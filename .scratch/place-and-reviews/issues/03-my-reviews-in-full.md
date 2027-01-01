@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Why
 
@@ -20,9 +20,17 @@ The page "My reviews" shows a Place's name, a Rating and a text and nothing to d
 
 ## Acceptance criteria
 
-- [ ] Every new field is right for a Review with everything, one with a Rating only and one with Photos only
-- [ ] The id works for `deleteReview`, after which the Review is gone from the answer
-- [ ] The query the site sends now still works
-- [ ] Tests cover this
+- [x] Every new field is right for a Review with everything, one with a Rating only and one with Photos only
+- [x] The id works for `deleteReview`, after which the Review is gone from the answer
+- [x] The query the site sends now still works
+- [x] Tests cover this
 
 ## Comments
+
+Implemented; the tests are in `tests/userReviewActivity.test.ts`.
+
+- The rule for which Reviews a list shows is `isListedReview` in `src/utils/listedReview.ts`, used by `placeReviews` and `userReviewActivity`. By it a Review with an empty Review text and nothing else is no longer in `userReviewActivity`.
+- The resolver reads the person's Reviews first and then their Places with the stats, instead of one aggregation from the Reviews, so that the shared rule applies.
+- Each Review is one entry; before, several of one person for one Place would have been merged. The unique index on User and Place allows only one.
+- `averageRating` stays null for a Place without Ratings; `ratingCount` is then 0.
+- The local server on port 3000 wasn't restarted, so it doesn't have the new fields until it is rebuilt.

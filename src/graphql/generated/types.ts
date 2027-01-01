@@ -814,13 +814,27 @@ export type User = {
   lastActive?: Maybe<Scalars['String']['output']>;
 };
 
+/** One of the caller's own Reviews, with what a list shows of its Place. */
 export type UserReviewActivity = {
   __typename?: 'UserReviewActivity';
+  /** The Place's Average rating, null without Ratings. */
   averageRating?: Maybe<Scalars['Float']['output']>;
+  /** The Characteristics marked in this Review. */
+  characteristics: Array<Characteristic>;
   createdAt: Scalars['String']['output'];
+  /** The Review's id, as `deleteReview` takes it. */
+  id: Scalars['ID']['output'];
+  /** The numbers of the Photos that are there, as in `Review.photoNumbers`. */
+  photoNumbers: Array<Scalars['Int']['output']>;
+  placeAddress: Scalars['String']['output'];
   placeId: Scalars['ID']['output'];
+  /** Empty when the Place has none. */
+  placeImage: Scalars['String']['output'];
   placeName: Scalars['String']['output'];
+  placeNeighborhood?: Maybe<Scalars['String']['output']>;
   rating?: Maybe<Scalars['Int']['output']>;
+  /** How many Ratings the Place has. */
+  ratingCount: Scalars['Int']['output'];
   reviewText?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1380,10 +1394,17 @@ export type UserResolvers<ContextType = Context, ParentType extends ResolversPar
 
 export type UserReviewActivityResolvers<ContextType = Context, ParentType extends ResolversParentTypes['UserReviewActivity'] = ResolversParentTypes['UserReviewActivity']> = {
   averageRating?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
+  characteristics?: Resolver<Array<ResolversTypes['Characteristic']>, ParentType, ContextType>;
   createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  photoNumbers?: Resolver<Array<ResolversTypes['Int']>, ParentType, ContextType>;
+  placeAddress?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   placeId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  placeImage?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   placeName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  placeNeighborhood?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   rating?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+  ratingCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   reviewText?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 };

@@ -1,75 +1,74 @@
-import type mongoose from "mongoose";
 import Interaction from "../../../models/Interaction.js";
-import { placeStatsStages } from "../../../utils/placeStats.js";
+import Place, { type IPlace } from "../../../models/Place.js";
+import { isListedReview } from "../../../utils/listedReview.js";
+import { markedCharacteristics } from "../../../utils/markedCharacteristics.js";
+import {
+  placeStatsStages,
+  type PlaceStats,
+} from "../../../utils/placeStats.js";
+import { photoNumbersOf } from "../../../utils/reviewPhotos.js";
 import { requireUser } from "../../context.js";
 import type {
   QueryResolvers,
   UserReviewActivity,
 } from "../../generated/types.js";
 
+type ReviewedPlace = Pick<IPlace, "_id"> &
+  PlaceStats & {
+    properties: Pick<
+      IPlace["properties"],
+      "name" | "address" | "image" | "neighborhood"
+    >;
+  };
+
 export const userReviewActivityResolver: QueryResolvers["userReviewActivity"] =
   async (_parent, _args, context) => {
     const user = requireUser(context);
 
-    const activity = await Interaction.aggregate<{
-      _id: mongoose.Types.ObjectId;
-      placeName: string;
-      averageRating: number;
-      ratingCount: number;
-      reviews: { rating?: number; reviewText?: string; date: Date }[];
-    }>([
-      {
-        $match: {
-          userId: user._id,
-          $or: [
-            { reviewText: { $exists: true, $ne: null } },
-            { rating: { $exists: true } },
-          ],
-        },
-      },
-      {
-        $lookup: {
-          from: "newplaces",
-          localField: "placeId",
-          foreignField: "_id",
-          as: "place",
-        },
-      },
-      {
-        $unwind: "$place",
-      },
-      {
-        $group: {
-          _id: "$place._id",
-          placeName: { $first: "$place.properties.name" },
-          reviews: {
-            $push: {
-              id: "$_id",
-              rating: "$rating",
-              reviewText: "$reviewText",
-              date: "$date",
-            },
-          },
-        },
-      },
+    const reviews = (
+      await Interaction.find({ userId: user._id }).sort({ date: -1 }).lean()
+    ).filter(isListedReview);
+
+    // Closed Places too: a person's Reviews of them stay theirs.
+    const places = await Place.aggregate<ReviewedPlace>([
+      { $match: { _id: { $in: reviews.map((review) => review.placeId) } } },
       ...placeStatsStages(),
       {
-        $sort: {
-          "reviews.date": -1,
+        $project: {
+          "properties.name": 1,
+          "properties.address": 1,
+          "properties.image": 1,
+          "properties.neighborhood": 1,
+          averageRating: 1,
+          ratingCount: 1,
         },
       },
     ]);
-
-    return activity.map(
-      (interaction): UserReviewActivity => ({
-        rating: interaction.reviews[0]?.rating,
-        reviewText: interaction.reviews[0]?.reviewText,
-        placeId: interaction._id.toString(),
-        placeName: interaction.placeName,
-        averageRating: interaction.ratingCount
-          ? interaction.averageRating
-          : null,
-        createdAt: interaction.reviews[0]?.date.toISOString(),
-      }),
+    const placeById = new Map(
+      places.map((place) => [place._id.toString(), place]),
     );
+
+    return reviews.flatMap((review): UserReviewActivity[] => {
+      const place = placeById.get(String(review.placeId));
+      // The Place no longer exists.
+      if (!place) return [];
+
+      return [
+        {
+          id: review._id.toString(),
+          rating: review.rating || null,
+          reviewText: review.reviewText || null,
+          photoNumbers: photoNumbersOf(review),
+          characteristics: markedCharacteristics(review.characteristics),
+          createdAt: review.date.toISOString(),
+          placeId: place._id.toString(),
+          placeName: place.properties.name,
+          placeAddress: place.properties.address || "",
+          placeImage: place.properties.image || "",
+          placeNeighborhood: place.properties.neighborhood || null,
+          averageRating: place.ratingCount ? place.averageRating : null,
+          ratingCount: place.ratingCount,
+        },
+      ];
+    });
   };
