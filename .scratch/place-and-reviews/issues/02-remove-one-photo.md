@@ -17,7 +17,7 @@ A Review's Photos are a count, `reviewImages` on `Interaction`; the site renders
 - `Review.reviewImages` in the API stays for the site now in production: the highest number that is there, 0 when there are none. Say in its description that `photoNumbers` is the one to use.
 - New mutation `deleteReviewPhoto(reviewId: ID!, photoNumber: Int!)`, returning the Review's id and its `photoNumbers` afterwards. The actor comes from `resolveReviewActor(user, guest, {})` like in `deleteReview`; someone else's Review reads as a missing one.
 - Order: the file first (`deleteImageKitFile`, for which an absent file counts as deleted), then the number in the list, as `deletePlaceSuggestionPhoto` does. A failed ImageKit call throws and changes nothing; asking again finishes the job. A number already removed succeeds without calling ImageKit. A number that never existed is `BAD_USER_INPUT`.
-- While an upload holds its lease (`photoUploadLease.until` in the future) the removal is refused with `UPLOAD_IN_PROGRESS`. The write of the number also checks that the Review still has that file (`reviewImages >= photoNumber`), so a `deleteReview` that ran meanwhile isn't undone.
+- The removal takes the same `photoUploadLease` as an upload, atomically and with its own token; held by someone else, it is refused with `UPLOAD_IN_PROGRESS`. The number is written only while that token is in place, and only its own lease is released, also after a failure. Otherwise a `deleteReview` and a new `image_1.jpg` between the file's deletion and the write would mark the new Photo as removed.
 - The cap of 10 (`MAX_IMAGES_PER_REVIEW`) counts the Photos that are there, so a removed one frees its slot. The next upload takes the number after the last stored file, so it can be above 10. `uploadReviewImage` still returns `reviewImages`; add `photoNumbers` to its answer.
 - `deleteReview` resets the count to 0 as now (the lease tests rely on it) and clears the list in the same update.
 - Everything else that reads `reviewImages` must agree: `placeReviews` (ticket 01's "at least one Photo" means one that is there), and `src/scripts/reviewPhotoCounts.ts`, where a removed number is no gap. Search for every reader.
@@ -25,6 +25,7 @@ A Review's Photos are a count, `reviewImages` on `Interaction`; the site renders
 
 ## Acceptance criteria
 
+- [ ] `deleteReview` and a new upload in the middle of a removal: the new Photo isn't marked as removed
 - [ ] Removing Photo 2 of 3 deletes `image_2.jpg` only; `photoNumbers` is `[1, 3]`, and the next upload is stored as `image_4.jpg`
 - [ ] 10 Photos, one removed: one more upload is accepted, a second one is refused with `IMAGE_LIMIT_REACHED`
 - [ ] A User and a Guest can remove their own; someone else's Review is `NOT_FOUND`; without an identity it is `UNAUTHENTICATED`
