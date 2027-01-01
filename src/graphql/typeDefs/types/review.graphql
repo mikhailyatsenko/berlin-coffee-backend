@@ -9,7 +9,16 @@ type Review {
   createdAt: String!
   isOwnReview: Boolean!
   userRating: Float
+  """
+  The highest number in `photoNumbers`, 0 when there are none. Kept for older
+  clients; use `photoNumbers`: a Photo below this number may have been removed.
+  """
   reviewImages: Int!
+  """
+  The numbers of the Photos that are there, ascending. Photo N is the file
+  `image_N.jpg` in the Review's folder. May have gaps.
+  """
+  photoNumbers: [Int!]!
   isGoogleReview: Boolean!
   characteristics: [Characteristic!]
 }
@@ -40,7 +49,16 @@ type DeleteReviewResult {
   averageRating: Float!
   ratingCount: Int!
 } 
+
+type DeleteReviewPhotoResult {
+  reviewId: ID!
+  """The numbers of the Photos still there, ascending."""
+  photoNumbers: [Int!]!
+}
+
 type UploadReviewImageResponse {
-  """Number of images stored for the review after this upload."""
+  """The number of the Photo just stored, the highest of the Review."""
   reviewImages: Int!
+  """The numbers of the Photos that are there after this upload, ascending."""
+  photoNumbers: [Int!]!
 }

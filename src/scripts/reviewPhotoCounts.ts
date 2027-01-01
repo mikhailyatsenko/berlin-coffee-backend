@@ -1,4 +1,5 @@
 import Interaction from "../models/Interaction.js";
+import { noLiveUploadLease } from "../utils/reviewPhotos.js";
 
 /**
  * Finds and repairs Reviews whose Photo count (`reviewImages`) points past
@@ -16,19 +17,32 @@ export interface PhotoCountRepair {
   reviewId: string;
   placeId: string;
   stored: number;
+  /** How many Photos had been removed when the folder was listed. */
+  removedCount: number;
   repaired: number;
 }
 
 /**
- * The largest N with image_1.jpg .. image_N.jpg all present, capped at the
- * stored count. The client renders image_1..image_<reviewImages>, so a gap
- * cuts the count there even if later files exist; files past the stored count
- * are uploads that were never counted and stay uncounted.
+ * The largest N with image_1.jpg .. image_N.jpg all present or removed by the
+ * author, capped at the stored count. The client renders every number up to
+ * `reviewImages` that wasn't removed, so a missing file cuts the count there
+ * even if later files exist; files past the stored count are uploads that were
+ * never counted and stay uncounted.
  */
-const safePhotoCount = (fileNames: string[], stored: number) => {
+const safePhotoCount = (
+  fileNames: string[],
+  stored: number,
+  removedNumbers: number[],
+) => {
   const present = new Set(fileNames);
+  const removed = new Set(removedNumbers);
   let count = 0;
-  while (count < stored && present.has(`image_${count + 1}.jpg`)) count++;
+  while (
+    count < stored &&
+    (removed.has(count + 1) || present.has(`image_${count + 1}.jpg`))
+  ) {
+    count++;
+  }
   return count;
 };
 
@@ -36,7 +50,7 @@ export async function findBrokenPhotoCounts(
   listPhotoNames: ListReviewPhotoNames,
 ) {
   const reviews = await Interaction.find({ reviewImages: { $gt: 0 } })
-    .select("placeId reviewImages")
+    .select("placeId reviewImages removedPhotoNumbers")
     .sort({ _id: 1 })
     .lean();
 
@@ -48,6 +62,7 @@ export async function findBrokenPhotoCounts(
     const reviewId = review._id.toString();
     const placeId = review.placeId.toString();
     const stored = review.reviewImages!;
+    const removedNumbers = review.removedPhotoNumbers ?? [];
 
     let fileNames: string[];
     try {
@@ -58,9 +73,15 @@ export async function findBrokenPhotoCounts(
       continue;
     }
 
-    const repaired = safePhotoCount(fileNames, stored);
+    const repaired = safePhotoCount(fileNames, stored, removedNumbers);
     if (repaired !== stored)
-      repairs.push({ reviewId, placeId, stored, repaired });
+      repairs.push({
+        reviewId,
+        placeId,
+        stored,
+        removedCount: removedNumbers.length,
+        repaired,
+      });
   }
 
   return { checked: reviews.length, repairs, failed };
@@ -69,16 +90,28 @@ export async function findBrokenPhotoCounts(
 /**
  * Writes each repaired count, but only while the stored count is still the
  * one the repair was computed from: a Review whose Photos changed since
- * (an upload committed, deleteReview cleared them) is left alone.
+ * (an upload committed, one was removed, deleteReview cleared them) is left
+ * alone, and so is one whose Photos are changing right now: a file being
+ * removed is gone before its number is written.
  */
 export async function applyPhotoCountRepairs(repairs: PhotoCountRepair[]) {
   const written: string[] = [];
   const changedMeanwhile: string[] = [];
 
-  for (const { reviewId, stored, repaired } of repairs) {
+  for (const { reviewId, stored, removedCount, repaired } of repairs) {
     const result = await Interaction.updateOne(
-      { _id: reviewId, reviewImages: stored },
-      { $set: { reviewImages: repaired } },
+      {
+        _id: reviewId,
+        reviewImages: stored,
+        // The list only grows while the count stays: nothing was added to it.
+        [`removedPhotoNumbers.${removedCount}`]: { $exists: false },
+        ...noLiveUploadLease(new Date()),
+      },
+      {
+        $set: { reviewImages: repaired },
+        // Numbers past the count will be used again by the next uploads.
+        $pull: { removedPhotoNumbers: { $gt: repaired } },
+      },
     );
     (result.modifiedCount === 1 ? written : changedMeanwhile).push(reviewId);
   }

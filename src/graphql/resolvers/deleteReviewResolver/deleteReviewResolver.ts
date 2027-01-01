@@ -10,7 +10,7 @@ import {
   noLiveUploadLease,
   reviewImagesEquals,
   uploadLeaseUntil,
-} from "../uploadReviewImageResolver/uploadReviewImageResolver.js";
+} from "../../../utils/reviewPhotos.js";
 import { notFound } from "../../errors.js";
 import type {
   DeleteReviewResult,
@@ -19,7 +19,7 @@ import type {
 
 /**
  * Clears the review's Photos (and the given other fields) while holding
- * the upload lease as a fence: an upload arriving meanwhile gets
+ * the upload lease as a fence: an upload or removal arriving meanwhile gets
  * UPLOAD_IN_PROGRESS instead of landing a file in a folder that is about to be
  * wiped, or committing a counter this delete has already reset.
  *
@@ -28,7 +28,7 @@ import type {
  * else's lease: `until` only goes up, and on release a lease that was live
  * before the fence is handed back, so its holder can still release it or hold
  * it while a timed-out file may land (see uploadReviewImageResolver). After a
- * successful clear that lease is `cancelled`, so its upload can't commit: with
+ * successful clear that lease is `cancelled`, so its holder can't commit: with
  * no Photos before it, the counter is 0 on both sides and wouldn't stop it.
  *
  * The counter and the fields are cleared only once the folder is gone, so a
@@ -67,7 +67,8 @@ async function clearPhotosBehindFence(
       { _id: reviewId, "photoUploadLease.token": token },
       {
         $set: { reviewImages: 0, "photoUploadLease.cancelled": true },
-        $unset: unset,
+        // The numbers start over at 1 with the next upload.
+        $unset: { ...unset, removedPhotoNumbers: "" },
       },
     );
     if (cleared.matchedCount === 0) {

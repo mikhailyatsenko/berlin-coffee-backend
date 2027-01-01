@@ -132,6 +132,12 @@ type Mutation {
   ): UploadReviewImageResponse!
   toggleFavorite(placeId: ID!): Boolean!
   deleteReview(reviewId: ID!, deleteOptions: String!): DeleteReviewResult!
+  """
+  Removes one Photo of the caller's own Review, by its number in
+  `Review.photoNumbers`. The other Photos keep their numbers. A Photo already
+  removed still succeeds, so a retry is safe.
+  """
+  deleteReviewPhoto(reviewId: ID!, photoNumber: Int!): DeleteReviewPhotoResult!
   toggleCharacteristic(
     placeId: ID!
     characteristic: Characteristic!

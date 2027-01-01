@@ -6,6 +6,7 @@ import { collectionsResolver } from "./collectionsResolver/collectionsResolver.j
 import { favoritePlacesResolver } from "./favoritePlacesResolver/favoritePlacesResolver.js";
 import { toggleFavoriteResolver } from "./toggleFavoriteResolver/toggleFavoriteResolver.js";
 import { deleteReviewResolver } from "./deleteReviewResolver/deleteReviewResolver.js";
+import { deleteReviewPhotoResolver } from "./deleteReviewPhotoResolver/deleteReviewPhotoResolver.js";
 import { placeReviewsResolver } from "./placeReviewsResolver/placeReviewsResolver.js";
 import { registerUserResolver } from "./registerUser/registerUserResolver.js";
 import { signInWithEmailResolver } from "./signInWithEmailResolver/signInWithEmailResolver.js";
@@ -92,6 +93,7 @@ export const resolvers: Resolvers = {
     addTextReview: addTextReviewResolver,
     toggleFavorite: toggleFavoriteResolver,
     deleteReview: deleteReviewResolver,
+    deleteReviewPhoto: deleteReviewPhotoResolver,
     toggleCharacteristic: toggleCharacteristicResolver,
     uploadReviewImage: uploadReviewImageResolver,
     submitPlaceSuggestion: submitPlaceSuggestionResolver,

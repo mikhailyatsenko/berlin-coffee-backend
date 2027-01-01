@@ -6,65 +6,24 @@ import {
   uploadReviewImage,
   UploadTimeoutError,
 } from "../../../utils/imagekit.js";
+import {
+  fewerPhotosThan,
+  holdsUploadLease,
+  noLiveUploadLease,
+  photoNumbersOf,
+  releaseUploadLease,
+  reviewImagesEquals,
+  uploadDeadline,
+  uploadLeaseUntil,
+} from "../../../utils/reviewPhotos.js";
 import { clientIp, consumeRateLimit } from "../../../utils/rateLimit.js";
 import { resolveReviewActor } from "../../../utils/reviewActor.js";
 import type { MutationResolvers } from "../../generated/types.js";
 
-/** Matches the cap the picker enforces client-side. */
+/** Matches the cap the picker enforces client-side. Removed Photos don't count. */
 const MAX_IMAGES_PER_REVIEW = 10;
 /** Client already downscales to 1440px WebP; this is a sanity bound. */
 const MAX_DECODED_BYTES = 3 * 1024 * 1024;
-/**
- * What the lease outlasts the upload deadline by. The rate-limit wait and the
- * sharp resize run before the deadline, not after it, so the margin only has
- * to cover the one Mongo write that follows the ImageKit call: the commit, or
- * the hold on an abandoned upload. 15 s is ample for that even under load.
- * For scale, measured 2026-09-26 on an Apple M2: resizing near-limit inputs
- * (a 1.4 MB noisy 1440px WebP, a 2.9 MB PNG, a 16000px flat PNG) took 0.1–0.8 s.
- */
-const LEASE_MARGIN_MS = 15_000;
-
-/** When an upload whose lease was taken at `now` stops waiting for ImageKit. */
-function uploadDeadline(now: Date): Date {
-  return new Date(now.getTime() + config.photoUploadTimeoutMs);
-}
-
-/**
- * When a lease taken at `now` runs out. deleteReview holds its fence to the
- * same horizon, so the fence always outlasts any upload lease taken before it.
- */
-export function uploadLeaseUntil(now: Date): Date {
-  return new Date(uploadDeadline(now).getTime() + LEASE_MARGIN_MS);
-}
-
-/**
- * A document that never had `reviewImages` written (pre-dates the schema
- * default, or was inserted by something that skipped it) has no field for
- * Mongo to compare against, even though the Mongoose default and the JS-side
- * `?? 0` both treat it as 0. These two helpers keep that "missing means 0"
- * equivalence in one place instead of restating it at every filter.
- */
-function reviewImagesBelow(max: number) {
-  return {
-    $or: [{ reviewImages: { $lt: max } }, { reviewImages: { $exists: false } }],
-  };
-}
-
-export function reviewImagesEquals(value: number) {
-  return value === 0
-    ? { $or: [{ reviewImages: 0 }, { reviewImages: { $exists: false } }] }
-    : { reviewImages: value };
-}
-
-/** Matches a Review that no upload, and no deleteReview fence, holds at `now`. */
-export function noLiveUploadLease(now: Date) {
-  return {
-    $or: [
-      { "photoUploadLease.until": { $exists: false } },
-      { "photoUploadLease.until": { $lte: now } },
-    ],
-  };
-}
 
 /**
  * Uploads one Photo of a Review through the server, the way avatars already work.
@@ -74,10 +33,11 @@ export function noLiveUploadLease(now: Date) {
  * never handing the credentials out in the first place.
  *
  * The stored counter is the source of truth for image URLs: the frontend renders
- * image_1.jpg .. image_<reviewImages>.jpg, so every one of those files must
- * exist. The counter therefore only moves after the file is stored. Names stay
- * contiguous because one upload at a time holds a short lease on the review;
- * a concurrent upload would otherwise pick the same name and overwrite the file.
+ * image_1.jpg .. image_<reviewImages>.jpg except the removed numbers (see
+ * utils/reviewPhotos.ts), so every one of those files must exist. The counter
+ * therefore only moves after the file is stored. Numbers are given out without
+ * gaps because one upload at a time holds a short lease on the review; a
+ * concurrent upload would otherwise pick the same name and overwrite the file.
  * A failed, stalled or crashed upload never touches the counter, and the lease
  * expires on its own, so the review just has fewer photos.
  *
@@ -121,10 +81,7 @@ export const uploadReviewImageResolver: MutationResolvers["uploadReviewImage"] =
     {
       _id: reviewId,
       ...actor.owner,
-      $and: [
-        reviewImagesBelow(MAX_IMAGES_PER_REVIEW),
-        noLiveUploadLease(now),
-      ],
+      $and: [fewerPhotosThan(MAX_IMAGES_PER_REVIEW), noLiveUploadLease(now)],
     },
     {
       $set: {
@@ -138,12 +95,12 @@ export const uploadReviewImageResolver: MutationResolvers["uploadReviewImage"] =
     const current = await Interaction.findOne({
       _id: reviewId,
       ...actor.owner,
-    }).select("reviewImages");
+    }).select("reviewImages removedPhotoNumbers");
 
     if (!current) {
       throw forbidden("Review not found or you don't have permission to edit it");
     }
-    if ((current.reviewImages ?? 0) >= MAX_IMAGES_PER_REVIEW) {
+    if (photoNumbersOf(current).length >= MAX_IMAGES_PER_REVIEW) {
       throw appError(
         "IMAGE_LIMIT_REACHED",
         "This review already has the maximum number of photos",
@@ -151,21 +108,14 @@ export const uploadReviewImageResolver: MutationResolvers["uploadReviewImage"] =
     }
     throw appError(
       "UPLOAD_IN_PROGRESS",
-      "Another photo of this review is still uploading",
+      "Another photo of this review is still being uploaded or removed",
     );
   }
 
   const previous = leased.reviewImages ?? 0;
   const index = previous + 1;
 
-  const releaseLease = () =>
-    Interaction.updateOne(
-      { _id: reviewId, "photoUploadLease.token": token },
-      { $unset: { photoUploadLease: "" } },
-    ).catch((error) => {
-      // The lease expires by itself; this only saves the next upload the wait.
-      console.error("Error releasing review image lease:", error);
-    });
+  const releaseLease = () => releaseUploadLease(reviewId, token);
 
   // Our lease is still live when the upload times out, so whatever holds it
   // now is either us or deleteReview's fence, and the late file must be held
@@ -212,10 +162,7 @@ export const uploadReviewImageResolver: MutationResolvers["uploadReviewImage"] =
   const committed = await Interaction.updateOne(
     {
       _id: reviewId,
-      "photoUploadLease.token": token,
-      "photoUploadLease.cancelled": { $ne: true },
-      // deleteReview passes by a lease that ran out, so it must not commit.
-      "photoUploadLease.until": { $gt: new Date() },
+      ...holdsUploadLease(token, new Date()),
       ...reviewImagesEquals(previous),
     },
     { $set: { reviewImages: index }, $unset: { photoUploadLease: "" } },
@@ -228,5 +175,8 @@ export const uploadReviewImageResolver: MutationResolvers["uploadReviewImage"] =
     );
   }
 
-  return { reviewImages: index };
+  return {
+    reviewImages: index,
+    photoNumbers: [...photoNumbersOf(leased), index],
+  };
 };

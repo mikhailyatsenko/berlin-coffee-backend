@@ -217,7 +217,10 @@ test("an upload started after deleteReview returns lands as image_1", async () =
 
   await deleteReview(review, "deleteReviewText");
 
-  assert.deepEqual(await upload(review), { reviewImages: 1 });
+  assert.deepEqual(await upload(review), {
+    reviewImages: 1,
+    photoNumbers: [1],
+  });
   const final = await Interaction.findById(review.reviewId).lean();
   assert.equal(final?.reviewImages, 1);
   assert.equal(final?.photoUploadLease?.token, undefined);
@@ -261,7 +264,10 @@ test("deleteRating leaves an in-flight upload's lease alone and the upload commi
   assert.equal(afterDelete?.rating, undefined);
 
   releaseUpload();
-  assert.deepEqual(await uploadPromise, { reviewImages: 3 });
+  assert.deepEqual(await uploadPromise, {
+    reviewImages: 3,
+    photoNumbers: [1, 2, 3],
+  });
   assert.deepEqual(deleteFolderCalls, []);
 });
 
@@ -390,7 +396,10 @@ test("an upload fenced by a deleteReview whose folder delete fails still commits
 
   // Nothing was deleted, so the upload's lease was handed back intact.
   releaseUpload();
-  assert.deepEqual(await uploadPromise, { reviewImages: 3 });
+  assert.deepEqual(await uploadPromise, {
+    reviewImages: 3,
+    photoNumbers: [1, 2, 3],
+  });
   const final = await Interaction.findById(review.reviewId).lean();
   assert.equal(final?.reviewText, "nice");
 });

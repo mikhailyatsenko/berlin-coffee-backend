@@ -95,7 +95,7 @@ test("places returns null characteristicCounts without an error", async () => {
   });
 });
 
-test("placeReviews fills placeId on every Review", async () => {
+test("placeReviews fills placeId and photoNumbers on every Review", async () => {
   const placeId = await seedPlace();
   await Interaction.create({ placeId, guestId: "guest-1", rating: 4 });
   await Interaction.create({
@@ -106,14 +106,19 @@ test("placeReviews fills placeId on every Review", async () => {
 
   const { data, errors } = await run(
     `query ($placeId: ID!) {
-      placeReviews(placeId: $placeId) { reviews { placeId } }
+      placeReviews(placeId: $placeId) { reviews { placeId photoNumbers } }
     }`,
     { placeId },
   );
 
   assert.equal(errors, undefined);
   assert.deepEqual(data, {
-    placeReviews: { reviews: [{ placeId }, { placeId }] },
+    placeReviews: {
+      reviews: [
+        { placeId, photoNumbers: [] },
+        { placeId, photoNumbers: [] },
+      ],
+    },
   });
 });
 

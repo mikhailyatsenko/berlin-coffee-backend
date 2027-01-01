@@ -128,6 +128,13 @@ export type CoordinatesInput = {
   lng: Scalars['Float']['input'];
 };
 
+export type DeleteReviewPhotoResult = {
+  __typename?: 'DeleteReviewPhotoResult';
+  /** The numbers of the Photos still there, ascending. */
+  photoNumbers: Array<Scalars['Int']['output']>;
+  reviewId: Scalars['ID']['output'];
+};
+
 export type DeleteReviewResult = {
   __typename?: 'DeleteReviewResult';
   averageRating: Scalars['Float']['output'];
@@ -223,6 +230,12 @@ export type Mutation = {
    */
   deletePlaceSuggestionPhoto: Scalars['Boolean']['output'];
   deleteReview: DeleteReviewResult;
+  /**
+   * Removes one Photo of the caller's own Review, by its number in
+   * `Review.photoNumbers`. The other Photos keep their numbers. A Photo already
+   * removed still succeeds, so a retry is safe.
+   */
+  deleteReviewPhoto: DeleteReviewPhotoResult;
   loginWithGoogle?: Maybe<AuthPayload>;
   logout?: Maybe<LogoutResponse>;
   /**
@@ -315,6 +328,12 @@ export type MutationDeletePlaceSuggestionPhotoArgs = {
 
 export type MutationDeleteReviewArgs = {
   deleteOptions: Scalars['String']['input'];
+  reviewId: Scalars['ID']['input'];
+};
+
+
+export type MutationDeleteReviewPhotoArgs = {
+  photoNumber: Scalars['Int']['input'];
   reviewId: Scalars['ID']['input'];
 };
 
@@ -712,7 +731,16 @@ export type Review = {
   id: Scalars['ID']['output'];
   isGoogleReview: Scalars['Boolean']['output'];
   isOwnReview: Scalars['Boolean']['output'];
+  /**
+   * The numbers of the Photos that are there, ascending. Photo N is the file
+   * `image_N.jpg` in the Review's folder. May have gaps.
+   */
+  photoNumbers: Array<Scalars['Int']['output']>;
   placeId: Scalars['ID']['output'];
+  /**
+   * The highest number in `photoNumbers`, 0 when there are none. Kept for older
+   * clients; use `photoNumbers`: a Photo below this number may have been removed.
+   */
   reviewImages: Scalars['Int']['output'];
   text?: Maybe<Scalars['String']['output']>;
   userAvatar?: Maybe<Scalars['String']['output']>;
@@ -769,7 +797,9 @@ export type UploadPlaceSuggestionPhotoResponse = {
 
 export type UploadReviewImageResponse = {
   __typename?: 'UploadReviewImageResponse';
-  /** Number of images stored for the review after this upload. */
+  /** The numbers of the Photos that are there after this upload, ascending. */
+  photoNumbers: Array<Scalars['Int']['output']>;
+  /** The number of the Photo just stored, the highest of the Review. */
   reviewImages: Scalars['Int']['output'];
 };
 
@@ -881,6 +911,7 @@ export type ResolversTypes = {
   ContactForm: ResolverTypeWrapper<ContactForm>;
   ContactFormResponse: ResolverTypeWrapper<ContactFormResponse>;
   CoordinatesInput: CoordinatesInput;
+  DeleteReviewPhotoResult: ResolverTypeWrapper<DeleteReviewPhotoResult>;
   DeleteReviewResult: ResolverTypeWrapper<DeleteReviewResult>;
   FavoritePlace: ResolverTypeWrapper<FavoritePlace>;
   FavoritePlacesResponse: ResolverTypeWrapper<FavoritePlacesResponse>;
@@ -939,6 +970,7 @@ export type ResolversParentTypes = {
   ContactForm: ContactForm;
   ContactFormResponse: ContactFormResponse;
   CoordinatesInput: CoordinatesInput;
+  DeleteReviewPhotoResult: DeleteReviewPhotoResult;
   DeleteReviewResult: DeleteReviewResult;
   FavoritePlace: FavoritePlace;
   FavoritePlacesResponse: FavoritePlacesResponse;
@@ -1060,6 +1092,12 @@ export type ContactFormResponseResolvers<ContextType = Context, ParentType exten
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 };
 
+export type DeleteReviewPhotoResultResolvers<ContextType = Context, ParentType extends ResolversParentTypes['DeleteReviewPhotoResult'] = ResolversParentTypes['DeleteReviewPhotoResult']> = {
+  photoNumbers?: Resolver<Array<ResolversTypes['Int']>, ParentType, ContextType>;
+  reviewId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
 export type DeleteReviewResultResolvers<ContextType = Context, ParentType extends ResolversParentTypes['DeleteReviewResult'] = ResolversParentTypes['DeleteReviewResult']> = {
   averageRating?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
   ratingCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
@@ -1137,6 +1175,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   deleteAvatar?: Resolver<ResolversTypes['SuccessResponse'], ParentType, ContextType>;
   deletePlaceSuggestionPhoto?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeletePlaceSuggestionPhotoArgs, 'id' | 'path' | 'token'>>;
   deleteReview?: Resolver<ResolversTypes['DeleteReviewResult'], ParentType, ContextType, RequireFields<MutationDeleteReviewArgs, 'deleteOptions' | 'reviewId'>>;
+  deleteReviewPhoto?: Resolver<ResolversTypes['DeleteReviewPhotoResult'], ParentType, ContextType, RequireFields<MutationDeleteReviewPhotoArgs, 'photoNumber' | 'reviewId'>>;
   loginWithGoogle?: Resolver<Maybe<ResolversTypes['AuthPayload']>, ParentType, ContextType, RequireFields<MutationLoginWithGoogleArgs, 'code'>>;
   logout?: Resolver<Maybe<ResolversTypes['LogoutResponse']>, ParentType, ContextType>;
   publishPlaceSuggestion?: Resolver<ResolversTypes['PlaceSuggestionOutcome'], ParentType, ContextType, RequireFields<MutationPublishPlaceSuggestionArgs, 'id' | 'input' | 'token'>>;
@@ -1277,6 +1316,7 @@ export type ReviewResolvers<ContextType = Context, ParentType extends ResolversP
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   isGoogleReview?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   isOwnReview?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  photoNumbers?: Resolver<Array<ResolversTypes['Int']>, ParentType, ContextType>;
   placeId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   reviewImages?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   text?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
@@ -1322,6 +1362,7 @@ export type UploadPlaceSuggestionPhotoResponseResolvers<ContextType = Context, P
 };
 
 export type UploadReviewImageResponseResolvers<ContextType = Context, ParentType extends ResolversParentTypes['UploadReviewImageResponse'] = ResolversParentTypes['UploadReviewImageResponse']> = {
+  photoNumbers?: Resolver<Array<ResolversTypes['Int']>, ParentType, ContextType>;
   reviewImages?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 };
@@ -1360,6 +1401,7 @@ export type Resolvers<ContextType = Context> = {
   CollectionSummary?: CollectionSummaryResolvers<ContextType>;
   ContactForm?: ContactFormResolvers<ContextType>;
   ContactFormResponse?: ContactFormResponseResolvers<ContextType>;
+  DeleteReviewPhotoResult?: DeleteReviewPhotoResultResolvers<ContextType>;
   DeleteReviewResult?: DeleteReviewResultResolvers<ContextType>;
   FavoritePlace?: FavoritePlaceResolvers<ContextType>;
   FavoritePlacesResponse?: FavoritePlacesResponseResolvers<ContextType>;

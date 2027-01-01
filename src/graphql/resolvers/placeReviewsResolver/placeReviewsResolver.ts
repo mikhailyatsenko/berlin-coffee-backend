@@ -3,6 +3,7 @@ import User from "../../../models/User.js";
 import Place from "../../../models/Place.js";
 import type { QueryResolvers, Review } from "../../generated/types.js";
 import { markedCharacteristics } from "../../../utils/markedCharacteristics.js";
+import { photoNumbersOf } from "../../../utils/reviewPhotos.js";
 
 interface UserMap {
   [key: string]: {
@@ -26,8 +27,10 @@ export const placeReviewsResolver: QueryResolvers["placeReviews"] = async (
   const interactions = (
     await Interaction.find({ placeId }).sort({ date: -1 }).lean()
   ).filter(
-    ({ reviewText, rating, reviewImages }) =>
-      reviewText || rating || (reviewImages ?? 0) > 0,
+    (interaction) =>
+      interaction.reviewText ||
+      interaction.rating ||
+      photoNumbersOf(interaction).length > 0,
   );
   const userIds = interactions
     .map((interaction) => interaction.userId)
@@ -44,6 +47,7 @@ export const placeReviewsResolver: QueryResolvers["placeReviews"] = async (
   const reviews = interactions.map((interaction): Review => {
     // Guest reviews carry no userId and have no User document behind them.
     const userId = interaction.userId?.toString() ?? null;
+    const photoNumbers = photoNumbersOf(interaction);
 
     return {
       id: interaction._id.toString(),
@@ -61,7 +65,8 @@ export const placeReviewsResolver: QueryResolvers["placeReviews"] = async (
         ? Boolean(context.user) && userId === context.user?.id
         : Boolean(ownGuestId) && interaction.guestId === ownGuestId,
       userRating: interaction.rating || null,
-      reviewImages: interaction.reviewImages || 0,
+      reviewImages: photoNumbers.at(-1) ?? 0,
+      photoNumbers,
       isGoogleReview: interaction.isGoogleReview || false,
       characteristics: markedCharacteristics(interaction.characteristics),
     };

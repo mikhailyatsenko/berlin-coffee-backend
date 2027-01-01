@@ -351,7 +351,10 @@ test("a first Photo still uploading doesn't bring a deleted Review back", async 
 
     // The refused upload gave its lease back: the next one isn't held up.
     holdUploads = false;
-    assert.deepEqual(await upload(reviewId, owner), { reviewImages: 1 });
+    assert.deepEqual(await upload(reviewId, owner), {
+      reviewImages: 1,
+      photoNumbers: [1],
+    });
   }
 });
 
@@ -399,7 +402,7 @@ test("when the folder can't be deleted, the first Photo still uploading is count
   );
 
   releaseUpload();
-  assert.deepEqual(await uploading, { reviewImages: 1 });
+  assert.deepEqual(await uploading, { reviewImages: 1, photoNumbers: [1] });
   const [review] = await reviewsOf(placeId, owner);
   assert.equal(review?.text, "nice");
 });
@@ -422,7 +425,10 @@ test("a first Photo that times out after deleteAll still holds off the next uplo
   releaseUpload();
   await sleep(50);
   holdUploads = false;
-  assert.deepEqual(await upload(reviewId, owner), { reviewImages: 1 });
+  assert.deepEqual(await upload(reviewId, owner), {
+    reviewImages: 1,
+    photoNumbers: [1],
+  });
 });
 
 test("a first Photo whose lease ran out before deleteAll isn't counted afterwards", async () => {

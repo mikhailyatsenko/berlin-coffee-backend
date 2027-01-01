@@ -137,7 +137,7 @@ The database and code predate the glossary in places. Use the glossary term in p
 | Feature                 | `FEATURE_GROUPS` in `src/amenities/features.ts`, with the Amenities left out on purpose in `HIDDEN_AMENITIES`; a Place's `type: "Feature"` is GeoJSON, unrelated |
 | Ortsteil                | `ORTSTEILE` and `ortsteilAt` in `src/geography/ortsteile.ts`, with the official boundaries in `ortsteilBoundaries.ts` beside it |
 | Collection              | `collections` (the counts) and `collection` (one list) in `src/graphql/resolvers/collectionsResolver/`; the themes are `SHORTLISTS` in `src/amenities/shortlists.ts` |
-| Photo                   | `reviewImages` (a count on the Interaction; the client renders `image_1..image_N` from it, so it only grows after the file is stored) |
+| Photo                   | `reviewImages` on the Interaction, the number N of the last file stored (it only grows after the file is there), and `removedPhotoNumbers`, the numbers up to N removed since (missing means none). Files are `image_<number>.jpg`; the client renders them from `Review.photoNumbers`, worked out by `photoNumbersOf` in `src/utils/reviewPhotos.ts`. An upload never takes a removed number; `deleteReview` starts the numbers over |
 | Best-rated order        | `BEST_RATED_FIRST` in `src/utils/placeStats.ts`, by the Weighted rating (`weightedRating`) worked out there |
 | Guest identity          | `GuestIdentity` model                                                   |
 | Place suggestion        | `PlaceSuggestion` model (`src/models/PlaceSuggestion.ts`); its status is `pending`, `published` or `rejected`; its photos are Place photos, never Photos |

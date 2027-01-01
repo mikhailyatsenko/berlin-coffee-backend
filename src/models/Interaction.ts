@@ -23,9 +23,13 @@ export interface IInteraction extends Document {
     outdoorSeating: boolean;
   };
   date: Date;
+  /** The number of the last Photo file stored. Which of image_1 .. image_N are
+   *  still there is photoNumbersOf in utils/reviewPhotos.ts. */
   reviewImages?: number;
-  /** Held while a Photo upload is in flight, see uploadReviewImageResolver.
-   *  `cancelled` once deleteReview has cleared the Photos under that upload. */
+  /** Numbers up to `reviewImages` whose Photo was removed; missing means none. */
+  removedPhotoNumbers?: number[];
+  /** Held while a Photo is uploaded or removed, see uploadReviewImageResolver.
+   *  `cancelled` once deleteReview has cleared the Photos under its holder. */
   photoUploadLease?: { token?: string; until?: Date; cancelled?: boolean };
   isGoogleReview?: boolean;
 }
@@ -53,6 +57,8 @@ const InteractionSchema = new mongoose.Schema({
   },
   date: { type: Date, default: Date.now },
   reviewImages: { type: Number, default: 0 },
+  // No default: Mongoose would otherwise store an empty list on every document.
+  removedPhotoNumbers: { type: [Number], default: undefined },
   photoUploadLease: { token: String, until: Date, cancelled: Boolean },
   isGoogleReview: { type: Boolean, default: false },
 });

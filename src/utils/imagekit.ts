@@ -73,9 +73,12 @@ async function awaitRateLimit(): Promise<void> {
   lastRequestTime = Date.now();
 }
 
-/** withTimeout, but the bound is a shared deadline rather than a fixed duration. */
+/**
+ * withTimeout, but the bound is a shared deadline rather than a fixed duration.
+ * Once the deadline has passed, `call` isn't made at all.
+ */
 function withDeadline<T>(
-  promise: Promise<T>,
+  call: () => Promise<T>,
   deadline: Date,
   what: string,
 ): Promise<T> {
@@ -85,7 +88,7 @@ function withDeadline<T>(
       new Error(`${what}: the timeout ran out before ImageKit was called`),
     );
   }
-  return withTimeout(promise, remainingMs, what);
+  return withTimeout(call(), remainingMs, what);
 }
 
 /** A Place's own photo folder: the gallery Place pages list, and where the card image (main.jpg) lives. */
@@ -122,7 +125,10 @@ export async function getPlaceImages(placeId: string): Promise<string[]> {
   }
 }
 
-/** One Review's Photo folder, holding `image_1.jpg`, `image_2.jpg`, ... */
+/**
+ * One Review's Photo folder, holding `image_1.jpg`, `image_2.jpg`, ..., with a
+ * gap for every Photo removed.
+ */
 export function reviewPhotoFolder(placeId: string, reviewId: string): string {
   return `3welle/review-images/${placeId}/${reviewId}`;
 }
@@ -201,7 +207,7 @@ export async function uploadAvatar(
  * images inside their own folder is to never let the client pick it.
  *
  * File names must stay `image_1.jpg`, `image_2.jpg`, ... — the frontend derives
- * review image URLs from the stored counter (see getReviewImages.ts).
+ * review image URLs from the numbers the API returns (see reviewPhotos.ts).
  *
  * The rate-limit wait and the resize run on the clock of `deadline`, not
  * before it: the caller's lease is measured from the same moment, so time
@@ -211,7 +217,7 @@ export async function uploadAvatar(
  * @param fileBuffer - Decoded file buffer
  * @param placeId - Place the review belongs to
  * @param reviewId - Interaction id of the review
- * @param index - 1-based position of the image within the review
+ * @param index - The Photo's number, from 1
  * @param deadline - When the ImageKit call is abandoned
  * @returns Promise<string> - ImageKit file path
  */
@@ -307,20 +313,37 @@ export async function deleteAvatar(filePath: string): Promise<void> {
 /**
  * Deletes one file from ImageKit by its path. A path already gone is not an
  * error: the goal state -- the file absent -- already holds, which is what
- * lets a retried Place suggestion photo delete stay safe.
+ * lets a retried delete of a Place suggestion photo or a Photo stay safe.
+ *
+ * With a `deadline`, each ImageKit call is abandoned once it has passed and the
+ * next one isn't made. A delete abandoned that way may still land, but only on
+ * the file found here: it goes by the file's id, not its path.
  */
-export async function deleteImageKitFile(filePath: string): Promise<void> {
+export async function deleteImageKitFile(
+  filePath: string,
+  deadline?: Date,
+): Promise<void> {
+  const bounded = <T>(call: () => Promise<T>, what: string) =>
+    deadline ? withDeadline(call, deadline, what) : call();
+
   await awaitRateLimit();
-  const files = await imagekit.listFiles({
-    path: filePath.slice(0, filePath.lastIndexOf("/")),
-  });
+  const files = await bounded(
+    () =>
+      imagekit.listFiles({
+        path: filePath.slice(0, filePath.lastIndexOf("/")),
+      }),
+    `ImageKit listing to find ${filePath}`,
+  );
   const file = files.find(
     (item): item is FileObject => isFile(item) && item.filePath === filePath,
   );
   if (!file) return;
 
   await awaitRateLimit();
-  await imagekit.deleteFile(file.fileId);
+  await bounded(
+    () => imagekit.deleteFile(file.fileId),
+    `ImageKit delete of ${filePath}`,
+  );
 }
 
 /**
@@ -410,12 +433,13 @@ export async function uploadPlaceSuggestionPhoto(
       .toBuffer();
 
     const result = await withDeadline(
-      imagekit.upload({
-        file: processedBuffer,
-        fileName: `${randomUUID()}.jpg`,
-        folder: placeSuggestionPhotoFolder(suggestionId),
-        useUniqueFileName: false,
-      }),
+      () =>
+        imagekit.upload({
+          file: processedBuffer,
+          fileName: `${randomUUID()}.jpg`,
+          folder: placeSuggestionPhotoFolder(suggestionId),
+          useUniqueFileName: false,
+        }),
       deadline,
       "ImageKit upload of a suggestion photo",
     );
@@ -451,10 +475,11 @@ export async function copyPlaceSuggestionPhotoToPlace(
 
   await awaitRateLimit();
   await withDeadline(
-    imagekit.copyFile({
-      sourceFilePath: photoPath,
-      destinationPath: destinationFolder,
-    }),
+    () =>
+      imagekit.copyFile({
+        sourceFilePath: photoPath,
+        destinationPath: destinationFolder,
+      }),
     deadline,
     `ImageKit copy of ${photoPath}`,
   );
@@ -463,11 +488,12 @@ export async function copyPlaceSuggestionPhotoToPlace(
     const fileName = photoPath.slice(photoPath.lastIndexOf("/") + 1);
     await awaitRateLimit();
     await withDeadline(
-      imagekit.renameFile({
-        filePath: `${destinationFolder}/${fileName}`,
-        newFileName: "main.jpg",
-        purgeCache: false,
-      }),
+      () =>
+        imagekit.renameFile({
+          filePath: `${destinationFolder}/${fileName}`,
+          newFileName: "main.jpg",
+          purgeCache: false,
+        }),
       deadline,
       "ImageKit rename of the card image",
     );
