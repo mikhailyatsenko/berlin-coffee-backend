@@ -3,7 +3,7 @@ import Place from "../models/Place.js";
 import { badInput, notFound } from "../graphql/errors.js";
 
 /**
- * Checks for what a mutation writes through the API. Each throws
+ * Checks for what a mutation writes through the API, and for Place ids. Each throws
  * BAD_USER_INPUT with a message the user sees; imported Google reviews don't
  * pass through here.
  */
@@ -62,11 +62,15 @@ export function assertNewPassword(password: string) {
   }
 }
 
-/** A malformed id is BAD_USER_INPUT, a well-formed unknown one NOT_FOUND. */
-export async function assertPlaceExists(placeId: string) {
+export function assertPlaceId(placeId: string) {
   if (!mongoose.isObjectIdOrHexString(placeId)) {
     throw badInput("Invalid placeId");
   }
+}
+
+/** A malformed id is BAD_USER_INPUT, a well-formed unknown one NOT_FOUND. */
+export async function assertPlaceExists(placeId: string) {
+  assertPlaceId(placeId);
   if (!(await Place.exists({ _id: placeId }))) {
     throw notFound("Place not found");
   }

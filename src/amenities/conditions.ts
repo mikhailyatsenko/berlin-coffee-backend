@@ -94,7 +94,8 @@ export function hasAllFeatures(ids: readonly string[]) {
 /**
  * Adds shortlistIds: the Shortlists whose Amenities the Place has, in Shortlist
  * order. Goes before the projection that drops additionalInfo, and after
- * `$limit`, so that only the Places returned are looked at.
+ * `$limit`, so that only the Places returned are looked at;
+ * nearbyPlaces, which chooses by it, runs it on every Place within reach.
  */
 export const SHORTLIST_IDS_STAGE: mongoose.PipelineStage.AddFields = {
   $addFields: {

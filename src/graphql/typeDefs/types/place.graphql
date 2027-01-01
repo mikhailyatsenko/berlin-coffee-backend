@@ -98,11 +98,11 @@ type PlaceProperties {
   ratingCount: Int!
   favoriteCount: Int!
   isFavorite: Boolean!
-  "The caller's own Rating (User or Guest). Filled by filteredPlaces, neighborhoodShortlists and collection only, null elsewhere."
+  "The caller's own Rating (User or Guest). Filled by filteredPlaces, neighborhoodShortlists, collection and nearbyPlaces only, null elsewhere."
   ownRating: Int
-  "The Characteristics the caller marked in their own Review. Filled by filteredPlaces, neighborhoodShortlists and collection only, null elsewhere."
+  "The Characteristics the caller marked in their own Review. Filled by filteredPlaces, neighborhoodShortlists, collection and nearbyPlaces only, null elsewhere."
   ownCharacteristics: [Characteristic!]
-  "The Shortlists whose Amenities the Place has, in Shortlist order; the Shortlists' Average rating threshold does not apply. Filled by places, filteredPlaces, neighborhoodShortlists and collection only, empty elsewhere."
+  "The Shortlists whose Amenities the Place has, in Shortlist order; the Shortlists' Average rating threshold does not apply. Filled by places, filteredPlaces, neighborhoodShortlists, collection and nearbyPlaces only, empty elsewhere."
   shortlistIds: [ShortlistId!]!
   "How many Reviews marked each Characteristic. Filled by place only, null elsewhere."
   characteristicCounts: CharacteristicCounts

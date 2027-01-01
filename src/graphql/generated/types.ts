@@ -515,13 +515,13 @@ export type PlaceProperties = {
   openingHours?: Maybe<Array<OpeningHour>>;
   /** The Ortsteil the Place's coordinates are in, null outside the seven. Filled by place only, null elsewhere. */
   ortsteil?: Maybe<Ortsteil>;
-  /** The Characteristics the caller marked in their own Review. Filled by filteredPlaces, neighborhoodShortlists and collection only, null elsewhere. */
+  /** The Characteristics the caller marked in their own Review. Filled by filteredPlaces, neighborhoodShortlists, collection and nearbyPlaces only, null elsewhere. */
   ownCharacteristics?: Maybe<Array<Characteristic>>;
-  /** The caller's own Rating (User or Guest). Filled by filteredPlaces, neighborhoodShortlists and collection only, null elsewhere. */
+  /** The caller's own Rating (User or Guest). Filled by filteredPlaces, neighborhoodShortlists, collection and nearbyPlaces only, null elsewhere. */
   ownRating?: Maybe<Scalars['Int']['output']>;
   phone?: Maybe<Scalars['String']['output']>;
   ratingCount: Scalars['Int']['output'];
-  /** The Shortlists whose Amenities the Place has, in Shortlist order; the Shortlists' Average rating threshold does not apply. Filled by places, filteredPlaces, neighborhoodShortlists and collection only, empty elsewhere. */
+  /** The Shortlists whose Amenities the Place has, in Shortlist order; the Shortlists' Average rating threshold does not apply. Filled by places, filteredPlaces, neighborhoodShortlists, collection and nearbyPlaces only, empty elsewhere. */
   shortlistIds: Array<ShortlistId>;
   website?: Maybe<Scalars['String']['output']>;
 };
@@ -653,6 +653,13 @@ export type Query = {
    * Text Search). A bad token fails like every other admin operation.
    */
   findGoogleIdsForSuggestion: Array<GoogleIdCandidate>;
+  /**
+   * Up to four visible Places within 3 km of this one with an Average rating of at
+   * least 4.0, nearest first. Those that share a Shortlist theme with it are
+   * chosen before the others. Works for a closed Place too; an unknown id is a
+   * NOT_FOUND error.
+   */
+  nearbyPlaces: Array<Place>;
   neighborhoodShortlists: Array<Shortlist>;
   place: Place;
   placeReviews: PlaceReviews;
@@ -683,6 +690,11 @@ export type QueryFilteredPlacesArgs = {
 export type QueryFindGoogleIdsForSuggestionArgs = {
   id: Scalars['ID']['input'];
   token: Scalars['String']['input'];
+};
+
+
+export type QueryNearbyPlacesArgs = {
+  placeId: Scalars['ID']['input'];
 };
 
 
@@ -1304,6 +1316,7 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   featureGroups?: Resolver<Array<ResolversTypes['FeatureGroup']>, ParentType, ContextType>;
   filteredPlaces?: Resolver<ResolversTypes['PlacesResponse'], ParentType, ContextType, Partial<QueryFilteredPlacesArgs>>;
   findGoogleIdsForSuggestion?: Resolver<Array<ResolversTypes['GoogleIdCandidate']>, ParentType, ContextType, RequireFields<QueryFindGoogleIdsForSuggestionArgs, 'id' | 'token'>>;
+  nearbyPlaces?: Resolver<Array<ResolversTypes['Place']>, ParentType, ContextType, RequireFields<QueryNearbyPlacesArgs, 'placeId'>>;
   neighborhoodShortlists?: Resolver<Array<ResolversTypes['Shortlist']>, ParentType, ContextType, RequireFields<QueryNeighborhoodShortlistsArgs, 'neighborhood'>>;
   place?: Resolver<ResolversTypes['Place'], ParentType, ContextType, RequireFields<QueryPlaceArgs, 'placeId'>>;
   placeReviews?: Resolver<ResolversTypes['PlaceReviews'], ParentType, ContextType, RequireFields<QueryPlaceReviewsArgs, 'placeId'>>;

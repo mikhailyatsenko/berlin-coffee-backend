@@ -41,5 +41,5 @@ export const SHORTLISTS = [
 /** Places on a Shortlist's `places`; `total` counts them all. */
 export const SHORTLIST_PLACES_LIMIT = 5;
 
-/** A Place needs at least this Average rating to make a Shortlist or a Collection. */
+/** A Place needs at least this Average rating to make a Shortlist, a Collection or nearbyPlaces. */
 export const SHORTLIST_MIN_RATING = 4;

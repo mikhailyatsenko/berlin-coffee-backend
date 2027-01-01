@@ -3,6 +3,7 @@ import { filteredPlacesResolver } from "./filteredPlacesResolver/filteredPlacesR
 import { neighborhoodShortlistsResolver } from "./neighborhoodShortlistsResolver/neighborhoodShortlistsResolver.js";
 import { collectionResolver } from "./collectionsResolver/collectionResolver.js";
 import { collectionsResolver } from "./collectionsResolver/collectionsResolver.js";
+import { nearbyPlacesResolver } from "./nearbyPlacesResolver/nearbyPlacesResolver.js";
 import { favoritePlacesResolver } from "./favoritePlacesResolver/favoritePlacesResolver.js";
 import { toggleFavoriteResolver } from "./toggleFavoriteResolver/toggleFavoriteResolver.js";
 import { deleteReviewResolver } from "./deleteReviewResolver/deleteReviewResolver.js";
@@ -57,6 +58,7 @@ export const resolvers: Resolvers = {
     neighborhoodShortlists: neighborhoodShortlistsResolver,
     collections: collectionsResolver,
     collection: collectionResolver,
+    nearbyPlaces: nearbyPlacesResolver,
     favoritePlaces: favoritePlacesResolver,
     place: placeResolver,
     currentUser: currentUserResolver,
