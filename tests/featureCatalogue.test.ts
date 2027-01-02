@@ -53,7 +53,7 @@ test("featureGroups lists the catalogue in display order, on an empty database",
       id: "work",
       label: "Work",
       features: [
-        { id: "laptopFriendly", label: "Good for laptops" },
+        { id: "laptopFriendly", label: "Laptop-friendly" },
         { id: "wifi", label: "Wi-Fi" },
         { id: "quiet", label: "Quiet" },
       ],
@@ -75,7 +75,7 @@ test("featureGroups lists the catalogue in display order, on an empty database",
       id: "company",
       label: "Who's coming",
       features: [
-        { id: "dogsAllowed", label: "Dogs allowed" },
+        { id: "dogsAllowed", label: "Dog-friendly" },
         { id: "kidFriendly", label: "Kid-friendly" },
         { id: "lgbtqFriendly", label: "LGBTQ+ friendly" },
       ],
@@ -297,6 +297,18 @@ test("place lists each Feature once, in catalogue order, whatever order Google u
     { id: "kidFriendly", label: "Kid-friendly" },
     { id: "wheelchairRestroom", label: "Wheelchair-accessible restroom" },
     { id: "restroom", label: "Restroom" },
+  ]);
+});
+
+test("place names a Feature by our label, not by Google's spelling", async () => {
+  const placeId = await seedPlace("Laptops And Dogs", {
+    Highlights: [{ "Good for working on laptop": true }],
+    Pets: [{ "Dogs allowed": true }],
+  });
+
+  assert.deepEqual(await placeFeatures(placeId), [
+    { id: "laptopFriendly", label: "Laptop-friendly" },
+    { id: "dogsAllowed", label: "Dog-friendly" },
   ]);
 });
 

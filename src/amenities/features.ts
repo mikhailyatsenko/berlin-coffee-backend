@@ -29,7 +29,7 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
     features: [
       {
         id: "laptopFriendly",
-        label: "Good for laptops",
+        label: "Laptop-friendly",
         amenities: ["Good for working on laptop"],
       },
       {
@@ -100,7 +100,7 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
     features: [
       {
         id: "dogsAllowed",
-        label: "Dogs allowed",
+        label: "Dog-friendly",
         amenities: [
           "Dogs allowed",
           "Dogs allowed outside",

@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Why
 
@@ -20,6 +20,13 @@ The same thing has three names on the site: "Dogs allowed" in Filters and on a P
 
 ## Acceptance criteria
 
-- [ ] `featureGroups` and a Place's `features` return the new labels (a test), with the same ids
-- [ ] `filteredPlaces(featureIds)` and the Shortlists find the same Places as before (existing tests pass untouched)
-- [ ] `npm run generate` changes nothing
+- [x] `featureGroups` and a Place's `features` return the new labels (a test), with the same ids
+- [x] `filteredPlaces(featureIds)` and the Shortlists find the same Places as before (existing tests pass untouched)
+- [x] `npm run generate` changes nothing
+
+## Comments
+
+Implemented: two labels in `src/amenities/features.ts`; the tests are in `tests/featureCatalogue.test.ts`.
+
+- One existing test outside the catalogue's own, "each Place has its weekly hours and Features" in `tests/collections.test.ts`, compares the label itself, so its expected text changed. Every test of which Places are found passes untouched.
+- The glossary's example of a Collection in `CONTEXT.md` now says "Dog-friendly in Kreuzberg", to match the one name. The frontend's `CONTEXT.md` was not touched.

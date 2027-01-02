@@ -17,7 +17,7 @@ The officially bounded part of Berlin a Place stands in, e.g. Kreuzberg. Worked 
 _Avoid_: Kiez, locality, Neighborhood (the larger area), district
 
 **Collection**:
-Every Place in one Ortsteil that suits one theme and has an Average rating of at least 4.0, e.g. Dog friendly in Kreuzberg. The themes are those of the Shortlists. Built from Features, not opinion. There are 28; which of them have a page is the frontend's rule.
+Every Place in one Ortsteil that suits one theme and has an Average rating of at least 4.0, e.g. Dog-friendly in Kreuzberg. The themes are those of the Shortlists. Built from Features, not opinion. There are 28; which of them have a page is the frontend's rule.
 _Avoid_: Shortlist (up to five Places in a Neighborhood), guide, category
 
 **Amenity**:

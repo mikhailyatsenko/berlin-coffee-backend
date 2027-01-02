@@ -198,7 +198,7 @@ test("each Place has its weekly hours and Features", async () => {
 
   const { places } = await collection("kreuzberg", "work");
 
-  const laptops = { id: "laptopFriendly", label: "Good for laptops" };
+  const laptops = { id: "laptopFriendly", label: "Laptop-friendly" };
   assert.deepEqual(
     places.map(
       ({ properties: { openingHours, features } }: any) => ({
